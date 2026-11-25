@@ -2,6 +2,7 @@
    (entrada, env) -> { status, corpo }. O servidor local usa o mesmo adaptador. */
 'use strict';
 const util = require('./util');
+const conexao = require('./conexao');
 
 const LIMITE_CORPO = 10 * 1024;
 
@@ -45,7 +46,16 @@ function lerCorpo(req) {
   });
 }
 
-/* opcoes: { metodos: ['POST'], limite: { max, janelaMs, nome }, lerCorpo: bool, semOrigem: bool } */
+function enviarHtml(res, status, html, extra) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  if (extra) Object.keys(extra).forEach(function (k) { res.setHeader(k, extra[k]); });
+  res.end(html);
+}
+
+/* opcoes: { metodos: ['POST'], limite: { max, janelaMs, nome }, lerCorpo: bool, semOrigem: bool, envCru: bool }
+   envCru: a rota recebe process.env sem a conta conectada (as rotas da própria conexão). */
 function criarRota(funcao, opcoes) {
   const op = opcoes || {};
   return async function (req, res) {
@@ -59,7 +69,15 @@ function criarRota(funcao, opcoes) {
         try { h = new URL(origem).host.toLowerCase(); } catch (e) { h = null; }
         if (!h || h !== host) { const r = erro(403, 'origem_invalida', 'origem diferente do site'); return enviar(res, r.status, r.corpo); }
       }
-      const env = process.env;
+      let env = process.env;
+      if (!op.envCru) {
+        try { env = await conexao.envComConexao(process.env); }
+        catch (e) {
+          util.log('conexao_indisponivel', { msg: String(e && e.message) }, 'erro');
+          const r = erro(503, 'indisponivel', 'pagamento por Pix indisponivel agora; tente de novo em instantes');
+          return enviar(res, r.status, r.corpo);
+        }
+      }
       const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'sem-ip').split(',')[0].trim();
       if (op.limite) {
         const nomes = [].concat(op.limite.envMax);      /* aceita uma lista: vale a primeira variável definida */
@@ -81,7 +99,8 @@ function criarRota(funcao, opcoes) {
       const url = new URL(req.url, 'http://x');
       const query = {}; url.searchParams.forEach(function (v, k) { query[k] = v; });
       const r = await funcao({ metodo: req.method, corpo: corpo, query: query, headers: req.headers, ip: ip, host: host }, env, {});
-      return enviar(res, r.status, r.corpo);
+      if (r.html != null) return enviarHtml(res, r.status, r.html, r.cabecalhos);
+      return enviar(res, r.status, r.corpo, r.cabecalhos);
     } catch (e) {
       util.log('erro_interno', { msg: String(e && e.message) }, 'erro');
       return enviar(res, 500, erro(500, 'erro_interno', 'erro inesperado').corpo);
