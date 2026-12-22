@@ -15,6 +15,8 @@
      whatsapp  número da casa, só dígitos, com 55 e DDD.
      abreExtra datas 'AAAA-MM-DD' de segunda ou de 3º domingo em que a casa abre
                (ex.: ['2026-10-12']). Fora dessas datas, segunda e 3º domingo ficam fechados.
+     recesso   período em que a casa fica fechada, { de, ate } em 'AAAA-MM-DD', inclusive nas duas
+               pontas. A mesma data fica em index.html (CASA.recesso) e reserva/index.html (RECESSO).
 
    Script clássico, sem módulo. Carregue SEM defer no <head>:
      <script src="/assets/hoje.js"></script>
@@ -32,7 +34,8 @@
     widget: 'https://reservation-widget.tagme.com.br/reservation/schedule/66392cc1bf16af005b855193/reservationWidget',
     link: 'https://usetag.me/santostrike',
     whatsapp: '5521988799699',
-    abreExtra: []         // 'AAAA-MM-DD' de segunda ou 3º domingo em que a casa abre
+    abreExtra: [],        // 'AAAA-MM-DD' de segunda ou 3º domingo em que a casa abre
+    recesso: { de: '2026-12-21', ate: '2027-01-07' }   // casa fechada, inclusive nas duas pontas
   };
 
   var CHAVE_HORA = 'santoHojeHora';
@@ -121,6 +124,8 @@
 
   /* a casa fecha às segundas e no 3º domingo do mês (dias 15 a 21), salvo abreExtra */
   function fechadoEm(data, dia) {
+    var rec = cfg().recesso;
+    if (rec && data >= rec.de && data <= rec.ate) return true;
     var extra = cfg().abreExtra || [];
     if (extra.indexOf(data) >= 0) return false;
     if (dia === 1) return true;

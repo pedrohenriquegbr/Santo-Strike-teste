@@ -2425,6 +2425,8 @@ var CASA = {
   /* dias em que a casa abre mesmo sendo segunda ou 3º domingo; a mesma lista
      fica em reserva/index.html (ABRE_EXTRA) */
   abreExtra: [],      /* ex.: { dia:'2026-10-12', nome:'Dia das Crianças' } */
+  /* período fechado (inclusive nas duas pontas); mesma data em reserva/index.html (RECESSO) */
+  recesso: { de: '2026-12-21', ate: '2027-01-07' },
   /* Preços: tabela oficial da casa (catálogo do WhatsApp). */
 
   /* A casa abre às 18h. Rodízio das 18h30 às 22h30, entrada até 21h50. */
@@ -2444,6 +2446,8 @@ function aberturaExtra(d){
   return CASA.abreExtra.filter(function(a){ return a.dia === k; })[0] || null;
 }
 function fechadoNoDia(d){
+  var k = chaveDia(d);
+  if (CASA.recesso && k >= CASA.recesso.de && k <= CASA.recesso.ate) return true;
   if (aberturaExtra(d)) return false;
   return (CASA.fechaSegunda && d.getDay() === 1) || (CASA.fechaTerceiroDomingo && terceiroDomingo(d));
 }
@@ -2613,6 +2617,12 @@ function agoraBrasilia(){
       (ehHoje ? ', que é hoje.' : td3 ? '. O próximo é ' + td3.getDate() + ' de ' + MESES_NOME[td3.getMonth()] + '.' : '.') + '</td>';
     tb.appendChild(nota);
   }
+  /* período fechado: avisa até o último dia dele */
+  if (CASA.recesso && chaveDia(hoje) <= CASA.recesso.ate){
+    var rec = document.createElement('tr');
+    rec.innerHTML = '<td colspan="2" class="hours-nota">Fechado de 21 de dezembro a 7 de janeiro. Voltamos em 8 de janeiro.</td>';
+    tb.appendChild(rec);
+  }
   /* abertura especial nos próximos 45 dias (ex.: Dia das Crianças numa segunda) */
   CASA.abreExtra.forEach(function(a){
     var p = a.dia.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -2629,7 +2639,9 @@ function agoraBrasilia(){
   var span = st.querySelector('span');
   var ABRE = 18 * 60, FECHA = 22 * 60 + 30;
   function quando(d){
-    return d.getTime() === diaSeguinte(hoje).getTime() ? 'amanhã' : DIAS[d.getDay()].toLowerCase();
+    if (d.getTime() === diaSeguinte(hoje).getTime()) return 'amanhã';
+    if (Math.round((d - hoje) / 86400000) > 6) return 'dia ' + d.getDate() + ' de ' + MESES_NOME[d.getMonth()];
+    return DIAS[d.getDay()].toLowerCase();
   }
   if (fechadoNoDia(hoje)){
     st.className = 'status is-shut';

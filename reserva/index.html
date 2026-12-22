@@ -235,6 +235,7 @@ details.artes img{border-radius:10px;border:1px solid var(--line);width:100%;hei
 .destaque h3{font:700 .64rem/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 .55rem}
 .destaque ul{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
 .destaque li.hoje{font-weight:700}
+.aviso-hoje{display:inline-block;margin-top:.35rem;color:#f5c542}
 .destaque p{margin:.6rem 0 0;color:var(--ink-2);font-size:.86rem}
 .destaque a{color:var(--accent)}
 
@@ -387,7 +388,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   <!-- 2. QUANDO -->
   <section class="tela" data-tela="1">
     <h1>Que dia?</h1>
-    <p class="sub" id="subDia">A reserva do rodízio é sempre para as 18h30. Fechado às segundas e no 3º domingo do mês.</p>
+    <p class="sub" id="subDia">A reserva do rodízio é sempre para as 18h30. Fechado às segundas e no 3º domingo do mês. Fechado de 21 de dezembro a 7 de janeiro.</p>
     <span class="rot">Escolha o dia</span>
     <div class="meses" id="meses" aria-label="Ir para o mês"></div>
     <div class="dias-wrap"><div class="dias" id="dias"></div></div>
@@ -766,9 +767,13 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   /* a casa fecha às segundas e no 3º domingo de cada mês (dias 15 a 21),
      menos nas aberturas especiais que ela anuncia (mesma lista do site) */
   var ABRE_EXTRA = [];      /* ex.: '2026-10-12' (Dia das Crianças, segunda) */
+  /* período em que a casa fica fechada (inclusive nas duas pontas); mesma data em index.html (CASA.recesso) */
+  var RECESSO = { de: '2026-12-21', ate: '2027-01-07' };
+  var AVISO_RECESSO = ' Fechado de 21 de dezembro a 7 de janeiro.';
   function terceiroDomingo(d){ return d.getDay() === 0 && Math.floor((d.getDate() - 1) / 7) === 2; }
   function fechado(d){
     var k = d.getFullYear() + '-' + doisDig(d.getMonth() + 1) + '-' + doisDig(d.getDate());
+    if (k >= RECESSO.de && k <= RECESSO.ate) return true;
     return ABRE_EXTRA.indexOf(k) < 0 && (d.getDay() === 1 || terceiroDomingo(d));
   }
 
@@ -1001,6 +1006,13 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
      09/10/2026; antes eram 14 dias). A faixa de dias continua a mesma, com um
      marcador onde o mês vira e um atalho por mês em cima. */
   var DIAS_A_FRENTE = 60;
+  function minutosBrasilia(){
+    try {
+      var p = new Intl.DateTimeFormat('en-GB', { timeZone:'America/Sao_Paulo', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).format(new Date()).split(':');
+      return +p[0] * 60 + +p[1];
+    } catch (e) { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+  }
+  function ehHoje(d){ return !!d && soDia(d).getTime() === soDia(new Date()).getTime(); }
   /* Card "Hoje": reserva do mesmo dia só pelo TagMe (assets/hoje.js). Sem
      SantoHoje, ou com a casa fechada, o dia de hoje fica de fora como sempre. */
   var cardHoje = null;
@@ -1119,7 +1131,13 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
      fins de semana e feriados; sem limite na mesa exclusiva). A pista é por
      hora, então nela a pessoa escolhe; a festa diz o horário que imagina. */
   function horarios(){
-    if (st.tipo === 'pista') return ['18:00','19:00','20:00','21:00','22:00'];
+    if (st.tipo === 'pista'){
+      var l = ['18:00','19:00','20:00','21:00','22:00'];
+      if (!ehHoje(st.data)) return l;
+      var agora = minutosBrasilia();
+      var futuras = l.filter(function(h){ var p = h.split(':'); return +p[0] * 60 + +p[1] > agora; });
+      return futuras.length ? futuras : [l[l.length - 1]];
+    }
     if (st.tipo === 'festa') return ['18:00','18:30','19:00','19:30','20:00','20:30','21:00','21:30'];
     return [HORA_RODIZIO];
   }
@@ -1305,9 +1323,9 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     /* passo 2 */
     var curta = toleranciaCurta(d);
     $('rotHora').textContent = st.tipo === 'pista' ? 'Horário da pista' : st.tipo === 'festa' ? 'Horário que você imagina' : 'Horário da reserva';
-    $('subDia').textContent = st.tipo === 'pista' ? 'A pista é por hora: escolha o dia e o horário de jogo. Fechado às segundas e no 3º domingo do mês.'
-      : st.tipo === 'festa' ? 'A casa abre às 18h. Fechado às segundas e no 3º domingo do mês.'
-      : 'A reserva do rodízio é sempre para as 18h30. Fechado às segundas e no 3º domingo do mês.';
+    $('subDia').textContent = st.tipo === 'pista' ? 'A pista é por hora: escolha o dia e o horário de jogo. Fechado às segundas e no 3º domingo do mês.' + AVISO_RECESSO
+      : st.tipo === 'festa' ? 'A casa abre às 18h. Fechado às segundas e no 3º domingo do mês.' + AVISO_RECESSO
+      : 'A reserva do rodízio é sempre para as 18h30. Fechado às segundas e no 3º domingo do mês.' + AVISO_RECESSO;
     /* tolerância em destaque: a linha do dia escolhido fica em negrito */
     $('caixaTolerancia').hidden = !rod;
     $('tolSemana').classList.toggle('hoje', !!d && !curta && !exclusivaOn());
@@ -1316,7 +1334,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       ? 'Você escolheu o <b>pagamento integral antecipado</b>: a mesa é exclusiva e não há horário máximo de chegada.'
       : 'Prefere chegar sem horário máximo? No próximo passo, escolha o <b>pagamento integral antecipado</b>, que garante uma mesa exclusiva para o grupo.';
     $('diaEscolhido').innerHTML = d
-      ? 'Dia escolhido: <b>' + DIAS_LONGO[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() + '</b>.'
+      ? 'Dia escolhido: <b>' + (ehHoje(d) ? 'hoje, ' : '') + DIAS_LONGO[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() + '</b>.' +
+        (ehHoje(d) ? '<br><span class="aviso-hoje">Reserva para hoje: <b>depende da disponibilidade</b>. No fim, envie pelo WhatsApp e aguarde a equipe confirmar se ainda tem vaga.</span>' : '')
       : 'Você pode reservar com até 60 dias de antecedência.';
     /* o feriado só muda o preço de segunda a quinta; de sexta a domingo o preço já é o do dia */
     var mudaPreco = !!d && d.getDay() >= 1 && d.getDay() <= 4;
@@ -1480,7 +1499,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     /* pelo nome do rodízio: "Rodízio: Tradicional" ou "Rodízio: Fusion" */
     if (rod) res.push('Rodízio: ' + RODIZIO[st.piso].replace('Rodízio ', ''));
     else if (!festa) res.push(ondeTexto());
-    res.push('Dia: ' + (d ? DIAS_LONGO[d.getDay()] + ', ' + doisDig(d.getDate()) + '/' + doisDig(d.getMonth() + 1) : '-'));
+    res.push('Dia: ' + (d ? (ehHoje(d) ? 'HOJE, ' : '') + DIAS_LONGO[d.getDay()] + ', ' + doisDig(d.getDate()) + '/' + doisDig(d.getMonth() + 1) : '-'));
     if (!pista) res.push('Horário: ' + fmtHora(festa ? st.hora : HORA_RODIZIO));
     else if (rod) res.push('Horário do rodízio: ' + fmtHora(HORA_RODIZIO));
     if (exclusivaOn()) res.push('Mesa exclusiva: pagamento integral antecipado');
