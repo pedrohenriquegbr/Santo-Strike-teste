@@ -458,7 +458,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   <!-- 2. QUANDO -->
   <section class="tela" data-tela="1">
     <h1>Que dia?</h1>
-    <p class="sub" id="subDia">A reserva do rodízio é sempre para as 18h30. Fechado às segundas e no 3º domingo do mês. Fechado de 21 de dezembro a 7 de janeiro.</p>
+    <p class="sub" id="subDia">A reserva do rodízio é sempre para as 18h30. Fechado às segundas e no 3º domingo do mês.</p>
     <span class="rot">Escolha o dia</span>
     <div class="meses" id="meses" aria-label="Ir para o mês"></div>
     <div class="dias-wrap"><div class="dias" id="dias"></div></div>
@@ -857,7 +857,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   var ABRE_EXTRA = [];      /* ex.: '2026-10-12' (Dia das Crianças, segunda) */
   /* período em que a casa fica fechada (inclusive nas duas pontas); mesma data em index.html (CASA.recesso) */
   var RECESSO = { de: '2026-12-21', ate: '2027-01-07' };
-  var AVISO_RECESSO = ' Fechado de 21 de dezembro a 7 de janeiro.';
+  /* some sozinho quando a casa reabre (dia de São Paulo, que é sempre UTC-3) */
+  var AVISO_RECESSO = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10) <= RECESSO.ate ? ' Fechado de 21 de dezembro a 7 de janeiro.' : '';
   function terceiroDomingo(d){ return d.getDay() === 0 && Math.floor((d.getDate() - 1) / 7) === 2; }
   function fechado(d){
     var k = d.getFullYear() + '-' + doisDig(d.getMonth() + 1) + '-' + doisDig(d.getDate());

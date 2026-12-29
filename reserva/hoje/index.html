@@ -430,7 +430,7 @@ h2{font:400 1.3rem/1.2 var(--display);margin:1.9rem 0 .8rem}
       $('linha').textContent = H.texto();
       if (e === 'antes') sub = 'Se deixar esta página aberta, ela muda sozinha às ' + fmtHora(C.abre) + '.';
       if (e === 'encerrado') sub = 'Quer vir hoje mesmo assim? Fale com a equipe no WhatsApp. Ou reserve para outro dia.';
-      if (e === 'fechado') sub = 'A casa fecha às segundas e no 3º domingo do mês.';
+      if (e === 'fechado') sub = H.motivoFechado();
       fecharTagme();
       mostra(null);
     }

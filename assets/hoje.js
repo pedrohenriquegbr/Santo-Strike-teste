@@ -133,6 +133,15 @@
     return dia === 0 && n >= 15 && n <= 21;
   }
 
+  /* por que a casa está fechada hoje: o recesso tem data para acabar, a folga da semana não */
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function porExtenso(data) { return +data.slice(8, 10) + ' de ' + MESES[+data.slice(5, 7) - 1]; }
+  api.motivoFechado = function () {
+    var rec = cfg().recesso, d = api.agora().data;
+    return rec && d >= rec.de && d <= rec.ate ? 'A casa está fechada de ' + porExtenso(rec.de) + ' a ' + porExtenso(rec.ate) + '. Você já pode reservar para depois.'
+      : 'A casa fecha às segundas e no 3º domingo do mês.';
+  };
+
   api.estado = function () {
     var a = api.agora(), c = cfg();
     if (fechadoEm(a.data, a.dia)) return 'fechado';
