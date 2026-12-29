@@ -124,7 +124,9 @@ async function envComConexao(env, deps) {
   if (!reg || !reg.accessToken) return env;
   if (reg.expiraEm - agora < RENOVAR_ANTES_MS) reg = await renovar(env, reg, deps, agora);
   if (reg.expiraEm <= agora) { util.log('conexao_vencida', {}, 'erro'); throw erroConexao('acesso vencido'); }
-  return Object.assign({}, env, { MP_ACCESS_TOKEN: reg.accessToken, PIX_SEGREDO: env.PIX_SEGREDO || util.hmacHex(segredoConexao(env), 'pix-segredo') });
+  /* com AGENDA_SEGREDO, o segredo do Pix deriva dela. MP_CONTA_ID: a agenda guarda de que conta é cada cobrança */
+  const segredo = env.PIX_SEGREDO || (util.segredoAgenda(env) ? util.segredoPix(env) : util.hmacHex(segredoConexao(env), 'pix-segredo'));
+  return Object.assign({}, env, { MP_ACCESS_TOKEN: reg.accessToken, PIX_SEGREDO: segredo, MP_CONTA_ID: reg.userId || '' });
 }
 
 /* ---------- páginas ---------- */

@@ -4,9 +4,9 @@
 const crypto = require('crypto');
 
 /* ---------- log em JSON (CA-02, CA-17) ----------
-   Nunca grava telefone inteiro, token, e-mail, nome ou chave. Só os 4 últimos
-   dígitos do telefone. */
-const PROIBIDOS = /^(token|access_token|authorization|email|nome|segredo|secret|senha|password|copiaecola|qr|ref|id_reserva|reserva_id)$/i;
+   Nunca grava telefone inteiro, token, e-mail, nome, observação, IP, cookie ou chave.
+   Só os 4 últimos dígitos do telefone. */
+const PROIBIDOS = /^(t|token|access_token|authorization|email|nome|segredo|secret|senha|password|copiaecola|qr|ref|id_reserva|reserva_id|obs|observacao|ip|cookie|sessao|comprovante|linhas|texto|cliente|detalhes|pedido|corpo|itens|telefone|celular|cpf)$/i;
 function fone4(v) { const d = String(v == null ? '' : v).replace(/\D/g, ''); return d ? '***' + d.slice(-4) : undefined; }
 function log(evento, campos, nivel) {
   const o = { t: new Date().toISOString(), evento: evento };
@@ -52,7 +52,7 @@ function isoSP(ms) {
 /* ---------- fetch de saída com tempo limite de 8 s ---------- */
 async function buscar(url, opcoes, deps) {
   const f = (deps && deps.fetch) || fetch;
-  const ms = (opcoes && opcoes.tempoMs) || 8000;
+  const ms = Math.min((opcoes && opcoes.tempoMs) || 8000, (deps && deps.tempoMax) || Infinity);
   const o = Object.assign({}, opcoes); delete o.tempoMs;
   o.signal = AbortSignal.timeout(ms);
   const r = await f(url, o);
@@ -62,6 +62,9 @@ async function buscar(url, opcoes, deps) {
   return { status: r.status, ok: r.status >= 200 && r.status < 300, json: json, texto: txt };
 }
 
+/* as mesmas deps com um tempo limite menor por chamada */
+function comTempo(deps, ms) { return Object.assign({}, deps, { tempoMax: Math.min(ms, (deps && deps.tempoMax) || Infinity) }); }
+
 /* ---------- HMAC ---------- */
 function hmacB64(segredo, texto) { return crypto.createHmac('sha256', segredo).update(texto).digest('base64url'); }
 function hmacHex(segredo, texto) { return crypto.createHmac('sha256', segredo).update(texto).digest('hex'); }
@@ -69,10 +72,16 @@ function iguais(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
-/* Segredo para assinar `token` e `ref`: PIX_SEGREDO; senão derivado do token do Mercado Pago;
-   no modo de teste sem nenhum dos dois, um valor fixo (nada de valor real fica protegido por ele). */
+/* AGENDA_SEGREDO só vale com 32 caracteres ou mais; menor que isso é como se não existisse */
+function segredoAgenda(env) { const s = String(env.AGENDA_SEGREDO || ''); return s.length >= 32 ? s : null; }
+/* o Pix deste ambiente: 'mp' (de verdade), 'simulado' (site de teste sem conta) ou null (não há Pix) */
+function modoMP(env) { return env.MP_ACCESS_TOKEN ? 'mp' : env.SITE_TESTE === '1' ? 'simulado' : null; }
+/* Segredo para assinar `token` e `ref`: PIX_SEGREDO; senão derivado de AGENDA_SEGREDO (não muda quando a
+   conta do Mercado Pago é trocada); senão derivado do token do Mercado Pago; no modo de teste sem nenhum
+   deles, um valor fixo (nada de valor real fica protegido por ele). */
 function segredoPix(env) {
   if (env.PIX_SEGREDO) return env.PIX_SEGREDO;
+  if (segredoAgenda(env)) return hmacHex(segredoAgenda(env), 'santo-strike:pix-segredo:v1');
   if (env.MP_ACCESS_TOKEN) return hmacHex(env.MP_ACCESS_TOKEN, 'santo-strike:pix-segredo:v1');
   if (env.SITE_TESTE === '1') return 'segredo-fixo-so-para-o-modo-simulado';
   return null;
@@ -93,6 +102,25 @@ function lerObjetoAssinado(texto, segredo) {
 function tokenDe(id, segredo) { return hmacB64(segredo, 'tok:' + id); }
 function tokenConfere(id, token, segredo) { return typeof token === 'string' && typeof id === 'string' && iguais(token, tokenDe(id, segredo)); }
 
+/* ---------- cifra AES-256-GCM: 'iv.selo.dados' ----------
+   `contexto` (o código da reserva) amarra o texto cifrado ao lugar dele: copiado para outro registro, não abre. */
+function chaveDe(segredo, uso) { return crypto.createHmac('sha256', segredo).update('santo-strike:' + uso + ':v1').digest(); }
+function cifrar(chave, obj, contexto) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', chave, iv);
+  c.setAAD(Buffer.from(String(contexto)));
+  const dados = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), dados].map(function (b) { return b.toString('base64url'); }).join('.');
+}
+function decifrar(chave, texto, contexto) {
+  try {
+    const p = String(texto).split('.').map(function (x) { return Buffer.from(x, 'base64url'); });
+    if (p.length !== 3 || p[1].length !== 16) return null;
+    const d = crypto.createDecipheriv('aes-256-gcm', chave, p[0]);
+    d.setAAD(Buffer.from(String(contexto))); d.setAuthTag(p[1]);
+    return JSON.parse(Buffer.concat([d.update(p[2]), d.final()]).toString('utf8'));
+  } catch (e) { return null; }
+}
+
 /* ---------- limite simples por IP, em memória ----------
    Em função serverless cada instância tem a sua memória e ela some quando a
    instância é reciclada: isto é só um freio contra repetição acidental, não
@@ -107,5 +135,5 @@ function limitar(chave, max, janelaMs, agora) {
   return true;
 }
 
-module.exports = { log, fone4, soDigitos, normalizarFone, variantesFone, hojeSP, diaSP, isoSP, buscar, hmacHex, hmacB64, iguais, segredoPix,
-                   assinarObjeto, lerObjetoAssinado, tokenDe, tokenConfere, limitar };
+module.exports = { log, fone4, soDigitos, normalizarFone, variantesFone, hojeSP, diaSP, isoSP, buscar, comTempo, hmacHex, hmacB64, iguais, segredoPix, segredoAgenda, modoMP,
+                   assinarObjeto, lerObjetoAssinado, tokenDe, tokenConfere, chaveDe, cifrar, decifrar, limitar };

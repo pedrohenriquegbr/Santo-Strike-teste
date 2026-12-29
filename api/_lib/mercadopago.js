@@ -7,6 +7,11 @@ const util = require('./util');
 
 const VALIDADE_MS = 30 * 60 * 1000 + 30 * 1000;    /* 30 min + 30 s: o mínimo aceito é 30 min depois da emissão */
 
+/* endereço do aviso: o domínio de produção da Vercel (VERCEL_PROJECT_PRODUCTION_URL) vale mais que o host da requisição; nunca em localhost */
+function urlWebhook(env, hostReq) {
+  const h = String(env.VERCEL_PROJECT_PRODUCTION_URL || hostReq || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  return !h || /^(localhost|127\.0\.0\.1|\[::1\]|::1)(:\d+)?$/i.test(h) ? null : 'https://' + h + '/api/mp-webhook/';
+}
 function base(env) { return String(env.MP_API_URL || 'https://api.mercadopago.com').replace(/\/+$/, ''); }
 function cab(env, extra) {
   return Object.assign({ Authorization: 'Bearer ' + env.MP_ACCESS_TOKEN, 'Content-Type': 'application/json', Accept: 'application/json' }, extra || {});
@@ -72,7 +77,7 @@ function normalizar(p) {
     id: String(p.id), status: p.status, statusDetail: p.status_detail || null, valor: p.transaction_amount,
     copiaECola: td.qr_code || null, qrImagem: qr,
     expiraEm: exp && !isNaN(exp.getTime()) ? exp.toISOString() : null,
-    pagoEm: p.date_approved ? new Date(p.date_approved).toISOString() : null,
+    pagoEm: p.date_approved ? new Date(p.date_approved).toISOString() : null, devolvido: Number(p.transaction_amount_refunded) || 0,
     metadata: p.metadata || {}, externalReference: p.external_reference || null
   };
 }
@@ -114,4 +119,4 @@ function validarAssinaturaWebhook(segredo, o) {
   return util.iguais(v1.toLowerCase(), util.hmacHex(segredo, manifesto));
 }
 
-module.exports = { criarPix, buscarPagamento, cancelarPagamento, buscarPorReferencia, validarAssinaturaWebhook, mapearStatus, VALIDADE_MS };
+module.exports = { urlWebhook, criarPix, buscarPagamento, cancelarPagamento, buscarPorReferencia, validarAssinaturaWebhook, mapearStatus, VALIDADE_MS };

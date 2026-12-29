@@ -1,25 +1,24 @@
-/* Lógica das quatro rotas, como funções puras:
+/* Lógica das rotas do Pix e do TagMe, como funções puras:
    (entrada, env, deps) -> { status, corpo }.  entrada = { metodo, corpo, query, headers, ip, host }.
-   deps (opcional): { fetch, agora } para teste. Os arquivos em api/*.js só chamam o adaptador. */
+   deps (opcional): { fetch, agora } para teste. Os arquivos em api/*.js só chamam o adaptador.
+   Com a agenda ligada, a reserva passa por agenda-rotas.js: a vaga é segurada antes de o Pix nascer.
+   Com a agenda desligada (AGENDA=0), tudo segue como na fase 2. */
 'use strict';
 const crypto = require('crypto');
 const util = require('./util');
 const precos = require('./precos');
 const mp = require('./mercadopago');
 const tagme = require('./tagme');
+const cal = require('./calendario');
+const agenda = require('./agenda-rotas');
+const { pago, estornado } = require('./agenda-pix');
 const { erro } = require('./adaptador');
 
 const REF_VALIDADE_MS = 60 * 60 * 1000;
-const ehLocal = h => /^(localhost|127\.0\.0\.1|\[::1\]|::1)(:\d+)?$/i.test(String(h || ''));
 const cents = v => Math.round(Number(v) * 100 + 1e-6);
-/* endereço do aviso do MP: o domínio de produção da Vercel (VERCEL_PROJECT_PRODUCTION_URL) vale mais que o host da requisição; nunca em localhost */
-function urlWebhook(env, hostReq) {
-  const h = String(env.VERCEL_PROJECT_PRODUCTION_URL || hostReq || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-  return !h || ehLocal(h) ? null : 'https://' + h + '/api/mp-webhook/';
-}
 const agoraDe = deps => (deps && deps.agora ? deps.agora() : Date.now());
 
-function modoMP(env) { return env.MP_ACCESS_TOKEN ? 'mp' : env.SITE_TESTE === '1' ? 'simulado' : null; }
+const modoMP = util.modoMP;
 /* o TagMe só é simulado quando o Mercado Pago também é: com Pix real e sem chave do TagMe, "indisponivel" (nunca cobrar por reserva de mentira) */
 function modoTagme(env) { return env.TAGME_PARTNER_APP_ID ? 'real' : env.SITE_TESTE === '1' && !env.MP_ACCESS_TOKEN ? 'simulado' : null; }
 const indisponivel = msg => erro(503, 'indisponivel', msg || 'pagamento por Pix indisponivel neste ambiente');
@@ -98,13 +97,26 @@ async function pixCriar(entrada, env, deps) {
   if (email && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email)) return erro(400, 'dados_invalidos', 'email invalido');
   if (typeof c.totalCliente !== 'number' || !isFinite(c.totalCliente) || c.totalCliente <= 0) return erro(400, 'dados_invalidos', 'totalCliente invalido');
 
+  const conferirValor = v => {
+    if (cents(v) === cents(c.totalCliente)) return null;
+    util.log('valor_diferente', { origem: c.origem, servidor: v, cliente: c.totalCliente, fone: fone });
+    return erro(409, 'valor_diferente', 'o total do navegador nao bate com o do servidor', { valorServidor: v });
+  };
+  if (modo === 'mp') email = email || env.MP_PAYER_EMAIL_PADRAO || '';
+  const semEmail = () => { if (modo !== 'mp' || email) return null; util.log('sem_email_pagador', {}, 'erro'); return indisponivel('sem e-mail do pagador e sem MP_PAYER_EMAIL_PADRAO'); };
+
   let valor, descricao, metadata, extRef, refId, sub = null;
   if (c.origem === 'reserva') {
+    const naAgenda = await agenda.criar(entrada, env, deps, { c: c, nome: nome, fone: fone, email: email, host: entrada.host, segredo: segredo, semEmail: semEmail, conferirValor: conferirValor,
+      responder: (pg, preco) => respostaMP(pg, preco.total, preco.descricao, segredo, agora).corpo });
+    if (naAgenda) return naAgenda;
     if (typeof c.codigo !== 'string' || !/^[A-Za-z0-9-]{1,20}$/.test(c.codigo)) return erro(400, 'dados_invalidos', 'codigo invalido');
     let r;
     try { r = precos.calcular(c.pedido, hoje); } catch (e) { if (e.codigo === 'dados_invalidos') return erro(400, 'dados_invalidos', 'pedido invalido: ' + e.message); throw e; }
-    valor = r.total; descricao = r.descricao; extRef = c.codigo; refId = c.codigo;
     const p = c.pedido;
+    if (!cal.casaAbre(p.data)) return erro(409, 'dia_fechado', 'a casa nao abre nesse dia');
+    /* o sufixo do telefone separa dois clientes que receberam o mesmo código curto do navegador */
+    valor = r.total; descricao = r.descricao; extRef = refId = c.codigo + '-' + util.hmacHex(segredo, 'referencia:' + fone).slice(0, 8);
     metadata = { origem: 'reserva', codigo: c.codigo, resumo: (p.tipo + ' ' + p.data + ' ' + (p.hora || '') + ' ' + ((p.adultos || 0) + (p.bari || 0) + (p.c35 || 0) + (p.c68 || 0) + (p.bebes || 0)) + 'p').slice(0, 100) };
   } else {
     const t = c.tagme && typeof c.tagme === 'object' ? c.tagme : null;
@@ -119,10 +131,8 @@ async function pixCriar(entrada, env, deps) {
     metadata = { origem: 'tagme', codigo: ref.c, resumo: ('tagme ' + ref.d + ' ' + ref.p + 'p piso ' + ref.s).slice(0, 100), reserva_id: ref.i, fone: ref.f, dia: ref.d, pessoas: ref.p, piso: ref.s };
     if (ref.sim) { metadata.reserva_sim = '1'; metadata.hora = ref.h || ''; }
   }
-  if (cents(valor) !== cents(c.totalCliente)) {
-    util.log('valor_diferente', { origem: c.origem, servidor: valor, cliente: c.totalCliente, fone: fone });
-    return erro(409, 'valor_diferente', 'o total do navegador nao bate com o do servidor', { valorServidor: valor });
-  }
+  const torto = conferirValor(valor);
+  if (torto) return torto;
 
   /* a chave de idempotência amarra a tentativa ao pedido: outro valor ou outra reserva = outra cobrança */
   const idemExtra = c.origem + '|' + cents(valor) + '|' + refId;
@@ -143,8 +153,8 @@ async function pixCriar(entrada, env, deps) {
     return { status: 200, corpo: corpo };
   }
 
-  email = email || env.MP_PAYER_EMAIL_PADRAO || '';
-  if (!email) { util.log('sem_email_pagador', {}, 'erro'); return indisponivel('sem e-mail do pagador e sem MP_PAYER_EMAIL_PADRAO'); }
+  const falta = semEmail();
+  if (falta) return falta;
   /* uma criação por vez para a mesma referência (dentro da instância): a segunda já enxerga a cobrança da primeira na busca */
   const anteriorTrava = travaCriacao.get(extRef) || Promise.resolve();
   let liberar; const minha = new Promise(function (r) { liberar = r; });
@@ -182,7 +192,7 @@ async function criarOuReusarMP(env, d, deps) {
   let pg;
   try {
     pg = await mp.criarPix(env, { valor: valor, descricao: d.descricao, tentativa: c.tentativa, idemExtra: d.idemExtra, email: d.email, nome: d.nome, externalReference: d.extRef, metadata: d.metadata,
-      notificationUrl: urlWebhook(env, d.host), agora: agora }, deps);
+      notificationUrl: mp.urlWebhook(env, d.host), agora: agora }, deps);
   } catch (e) {
     util.log('mp_criar_falhou', { msg: String(e.message), status: e.status }, 'erro');
     return indisponivel('Mercado Pago nao respondeu');
@@ -216,6 +226,8 @@ async function pixStatus(entrada, env, deps) {
     const d = util.lerObjetoAssinado(id.slice(4), segredo);
     if (!d) return erro(404, 'nao_encontrado', 'id desconhecido');
     const simular = entrada.query.simular;
+    const naAgenda = await agenda.simulado(env, deps, d, simular, canceladosSim.has(id));
+    if (naAgenda) return { status: 200, corpo: { ok: true, modo: 'simulado', status: naAgenda.status, valor: d.v, numero: d.n, pagoEm: naAgenda.pagoEm, expiraEm: d.e, tagme: null, reserva: naAgenda.reserva } };
     let status = 'pendente', manual = false;
     if (canceladosSim.has(id)) status = 'recusado';     /* D9: cancelado não volta a ser pagável, nem simulando (como no Mercado Pago) */
     else if (simular === 'aprovado') status = 'aprovado';
@@ -223,7 +235,7 @@ async function pixStatus(entrada, env, deps) {
     else if (simular === 'recusado') status = 'recusado';
     else if (simular === 'estornado') status = 'estornado';
     else if (simular === 'expirado' || agora > new Date(d.e).getTime()) status = 'expirado';
-    const corpo = { ok: true, modo: 'simulado', status: status, valor: d.v, numero: d.n, pagoEm: status === 'aprovado' ? new Date(agora).toISOString() : null, expiraEm: d.e, tagme: null };
+    const corpo = { ok: true, modo: 'simulado', status: status, valor: d.v, numero: d.n, pagoEm: status === 'aprovado' ? new Date(agora).toISOString() : null, expiraEm: d.e, tagme: null, reserva: null };
     /* pagamento simulado NUNCA chama o TagMe, nem com TAGME_PARTNER_APP_ID presente e reserva real na ref */
     if (d.o === 'tagme' && d.t && status === 'aprovado')
       corpo.tagme = manual ? { estado: 'pendente_manual', codigo: d.t.codigo, dia: d.t.dia, hora: null, pessoas: d.t.pessoas, simulado: true }
@@ -235,12 +247,14 @@ async function pixStatus(entrada, env, deps) {
   try { pg = await mp.buscarPagamento(env, id.slice(3), deps); }
   catch (e) { util.log('mp_busca_falhou', { msg: String(e.message), status: e.status }, 'erro'); return indisponivel('Mercado Pago nao respondeu'); }
   if (!pg) return erro(404, 'nao_encontrado', 'pagamento nao existe');
-  const status = mp.mapearStatus(pg, agora);
-  const corpo = { ok: true, modo: 'mp', status: status, valor: pg.valor, numero: pg.id, pagoEm: pg.pagoEm, expiraEm: pg.expiraEm, tagme: null };
-  const m = pg.metadata || {};
+  const m = pg.metadata || {}, status = m.origem === 'reserva' ? statusReserva(pg, agora) : mp.mapearStatus(pg, agora);
+  const corpo = { ok: true, modo: 'mp', status: status, valor: pg.valor, numero: pg.id, pagoEm: pg.pagoEm, expiraEm: pg.expiraEm, tagme: null, reserva: null };
   if (m.origem === 'tagme' && status === 'aprovado') corpo.tagme = await confirmarNoTagme(env, metaTagme(m), deps);
+  if (m.origem === 'reserva') corpo.reserva = await agenda.doPagamento(env, deps, pg, status);
   return { status: 200, corpo: corpo };
 }
+/* na reserva, pagamento em mediação ou contestação ainda não perdida continua sendo pago */
+function statusReserva(pg, agora) { return pago(pg) ? 'aprovado' : estornado(pg) ? 'estornado' : mp.mapearStatus(pg, agora); }
 function metaTagme(m) {
   return { reservaId: m.reserva_id, fone: String(m.fone || ''), dia: m.dia, pessoas: Number(m.pessoas), piso: Number(m.piso), codigo: m.codigo, hora: m.hora || null, sim: m.reserva_sim === '1' };
 }
@@ -250,7 +264,7 @@ function metaTagme(m) {
    pendente, ele ainda podia ser pago sem nenhuma tela acompanhar: cancela no Mercado Pago. É também a
    última conferência: se já foi pago, 409 ja_pago com o número e o valor, e a tela mostra o pagamento.
    Respostas: 200 { status: "cancelado" } ou, se já tinha acabado, { status: "expirado" | "recusado" | "estornado" }. */
-const jaPagoDe = (numero, valor) => erro(409, 'ja_pago', 'este Pix ja foi pago', { numero: String(numero), valor: valor });
+const jaPagoDe = (numero, valor, reserva) => erro(409, 'ja_pago', 'este Pix ja foi pago', Object.assign({ numero: String(numero), valor: valor }, reserva === undefined ? {} : { reserva: reserva }));
 async function pixCancelar(entrada, env, deps) {
   const c = entrada.corpo && typeof entrada.corpo === 'object' ? entrada.corpo : {};
   const id = c.id, token = c.token;
@@ -266,7 +280,10 @@ async function pixCancelar(entrada, env, deps) {
     const d = util.lerObjetoAssinado(id.slice(4), segredo);
     if (!d) return erro(404, 'nao_encontrado', 'id desconhecido');
     /* só no modo simulado: o painel de teste pode dizer que o Pix descartado já tinha sido pago */
-    if (c.simular === 'aprovado' || c.simular === 'manual') return jaPagoDe(d.n, d.v);
+    const pagou = ['aprovado', 'manual', 'semvaga', 'conferindo'].indexOf(c.simular) >= 0 ? c.simular : null;
+    const naAgenda = await agenda.simulado(env, deps, d, pagou, !pagou);
+    if (naAgenda && naAgenda.status === 'aprovado') return jaPagoDe(d.n, d.v, naAgenda.reserva);
+    if (!naAgenda && (pagou === 'aprovado' || pagou === 'manual')) return jaPagoDe(d.n, d.v);
     canceladosSim.add(id);
     if (canceladosSim.size > 1000) canceladosSim.delete(canceladosSim.values().next().value);
     [cacheSimulado, cacheSimuladoRef].forEach(function (m) { m.forEach(function (v, k) { if (v.id === id) m.delete(k); }); });
@@ -275,28 +292,32 @@ async function pixCancelar(entrada, env, deps) {
   }
   if (prefixo !== 'mp.') return erro(404, 'nao_encontrado', 'id desconhecido');
   const num = id.slice(3);
-  const final = pg => {
-    if (pg.status === 'approved') return jaPagoDe(pg.id, pg.valor);
-    const st = mp.mapearStatus(pg, agora);
-    return st === 'pendente' ? null : { status: 200, corpo: { ok: true, modo: 'mp', status: pg.status === 'cancelled' && pg.statusDetail !== 'expired' ? 'cancelado' : st } };
+  /* Pix encerrado: responde e acerta a agenda (libera a vaga ou confirma quem pagou). null = ainda pendente */
+  const final = async pg => {
+    const reserva = (pg.metadata || {}).origem === 'reserva', st = reserva ? statusReserva(pg, agora) : mp.mapearStatus(pg, agora);
+    if (st === 'pendente') return null;
+    const naAgenda = reserva ? await agenda.doPagamento(env, deps, pg, st) : undefined;
+    if (st === 'aprovado') return jaPagoDe(pg.id, pg.valor, naAgenda);
+    return { status: 200, corpo: { ok: true, modo: 'mp', status: pg.status === 'cancelled' && pg.statusDetail !== 'expired' ? 'cancelado' : st } };
   };
   let pg;
   try { pg = await mp.buscarPagamento(env, num, deps); }
   catch (e) { util.log('mp_busca_falhou', { msg: String(e.message), status: e.status }, 'erro'); return indisponivel('Mercado Pago nao respondeu'); }
   if (!pg) return erro(404, 'nao_encontrado', 'pagamento nao existe');
-  const antes = final(pg);
+  const antes = await final(pg);
   if (antes) return antes;
   try { pg = await mp.cancelarPagamento(env, num, deps); }
   catch (e) {
     /* recusou: pode ter sido pago no mesmo instante. Busca de novo e responde o que estiver lá */
     util.log('mp_cancelar_falhou', { msg: String(e.message), status: e.status }, 'erro');
     try { pg = await mp.buscarPagamento(env, num, deps); } catch (e2) { pg = null; }
-    const depois = pg && final(pg);
+    const depois = pg && await final(pg);
     return depois || indisponivel('Mercado Pago nao cancelou');
   }
   if (!pg) return erro(404, 'nao_encontrado', 'pagamento nao existe');
-  if (pg.status !== 'cancelled') return final(pg) || indisponivel('Mercado Pago nao cancelou');
+  if (pg.status !== 'cancelled') return (await final(pg)) || indisponivel('Mercado Pago nao cancelou');
   util.log('pix_cancelado', { modo: 'mp', pagamento: pg.id });
+  await final(pg);                      /* cancelado de verdade: a vaga volta na hora */
   return { status: 200, corpo: { ok: true, modo: 'mp', status: 'cancelado' } };
 }
 
@@ -315,6 +336,7 @@ async function mpWebhook(entrada, env, deps) {
   catch (e) { util.log('webhook_mp_falhou', { msg: String(e.message) }, 'erro'); return indisponivel('Mercado Pago nao respondeu'); }   /* 503: o Mercado Pago tenta de novo */
   if (!pg) return { status: 200, corpo: { ok: true, ignorado: true } };
   const status = mp.mapearStatus(pg, agoraDe(deps));
+  if (pg.metadata && pg.metadata.origem === 'reserva' && !(await agenda.aviso(env, deps, pg))) return erro(503, 'indisponivel', 'a agenda nao respondeu');
   let tm = null;
   if (status === 'aprovado' && pg.metadata && pg.metadata.origem === 'tagme') tm = await confirmarNoTagme(env, metaTagme(pg.metadata), deps);
   util.log('webhook_ok', { pagamento: pg.id, status: status, tagme: tm && tm.estado });

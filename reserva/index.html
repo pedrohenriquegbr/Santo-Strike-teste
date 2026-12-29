@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <script src="/assets/hoje.js"></script>
+<script>document.documentElement.className = 'agenda-espera';</script>
 <meta name="description" content="Reserve mesa ou pista de boliche no Santo Strike, em Duque de Caxias: escolha o rodízio, o dia e quantas pessoas vão e envie a solicitação pelo WhatsApp.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -23,7 +24,8 @@
 <title>Reservar Rodízio ou Boliche | Santo Strike, Duque de Caxias</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prata&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<!-- as fontes entram por script para não segurar a página: se o Google demorar, a reserva abre com a fonte do aparelho -->
+<script>(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Prata&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap';document.head.appendChild(l);})();</script>
 <style>
 /* Reserva do Santo Strike. Preços, extras e regras vindos do catálogo
    oficial do WhatsApp da casa (lido em 15/09/2026 e conferido nas artes em
@@ -305,6 +307,72 @@ details.artes img{border-radius:10px;border:1px solid var(--line);width:100%;hei
 /* com a caixa "Como garantir a vaga" escondida, o botão não cola na caixa de cima (as margens se juntam: hoje fica igual) */
 .ok #enviarWpp{margin-top:1.1rem}
 
+/* ---------- reserva automática (agenda do servidor, /assets/vagas.js) ----------
+   Dias com o estado escrito, painéis que explicam e oferecem a saída, e a tela 8. */
+.agenda-espera #destaqueOnde{visibility:hidden;animation:agendaAparece 0s 5s forwards}   /* 5 s: rede de segurança se o script não rodar */
+@keyframes agendaAparece{to{visibility:visible}}
+.dias--agenda .dia{width:4.9rem;padding:.7rem .2rem .6rem;transition:border-color .2s var(--ease),background .2s var(--ease),transform .15s var(--ease)}
+.dias--agenda .dia:hover{border-color:var(--line-strong)}
+.dias--agenda .dia:active{transform:scale(.97)}
+.dias--agenda .dia:has(input:checked){border-color:var(--accent)}
+.dia em{display:block;margin-top:.2rem;font:700 .76rem/1.25 var(--body);color:var(--ink)}
+/* sem vaga: tracejado e com o motivo escrito; tocar abre a explicação */
+.dia--fora{display:flex;flex-direction:column;align-items:center;font:inherit;color:var(--ink-2);background:none;border-style:dashed}
+.dia--fora b{color:var(--ink-2)}
+.dia--fora em{margin-top:.35rem}
+.dia--aqui{border-color:var(--accent)}
+.dias-espera{flex:none;align-self:center;scroll-snap-align:start;margin:0 .4rem 0 0;max-width:6.4rem;font-size:.95rem;line-height:1.35;color:var(--ink-2)}
+.dia--vazio{height:5.7rem;cursor:default;background:var(--panel-2);border-color:transparent;animation:agendaPulsa 1.1s var(--ease) infinite alternate}
+@keyframes agendaPulsa{from{opacity:.45}to{opacity:.95}}
+.horas--agenda .hora{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:.5rem 1rem;color:var(--ink);
+  transition:border-color .2s var(--ease),transform .15s var(--ease)}
+.horas--agenda .hora:hover{border-color:var(--line-strong)}
+.horas--agenda .hora:active{transform:scale(.97)}
+.horas--agenda .hora:has(input:checked){border-color:var(--accent);color:var(--accent)}
+.hora--fora{background:none;border-style:dashed}
+.horas--agenda .hora--fora{color:var(--ink-2)}
+.hora em{font:700 .78rem/1 var(--body);color:var(--ink)}
+/* explicação com a saída logo abaixo */
+.painel{border:1.5px solid var(--accent);background:rgba(227,178,60,.09);border-radius:14px;padding:1rem 1.05rem 1.1rem;margin:1rem 0 0;
+  text-align:left;scroll-margin:6rem}
+.painel:focus{outline:none}
+.painel h2{font:400 1.22rem/1.25 var(--display);margin:0 0 .35rem;color:var(--ink)}
+.painel p{margin:0;font-size:.98rem;line-height:1.5;color:var(--ink)}
+.painel--topo{margin:.8rem 0 1rem}
+.painel--aviso{border-color:var(--ember);background:rgba(194,65,12,.12)}
+.saidas{display:grid;gap:.6rem;margin-top:.95rem}
+.saidas:empty{display:none}
+.escolhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.9rem,1fr));gap:.5rem}
+.escolha{min-height:48px;border:1px solid var(--line-strong);background:var(--panel-2);border-radius:12px;padding:.6rem .4rem;color:var(--ink);
+  font:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:border-color .2s var(--ease),color .2s var(--ease),transform .15s var(--ease)}
+.escolha span{display:block;font-size:.88rem;line-height:1.3;color:var(--ink-2)}
+.escolha b{display:block;font:400 1.3rem/1.25 var(--display)}
+.escolha u{display:block;margin-top:.1rem;font:500 .74rem/1.3 var(--mono);color:var(--accent);text-decoration:none}
+.escolha:hover{border-color:var(--accent);color:var(--accent)}
+.escolha:active{transform:scale(.97)}
+.escolha:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}
+.aviso-obs{margin:-.45rem 0 .9rem;font-size:.86rem;line-height:1.45;color:var(--ink-2)}
+#avancar[aria-disabled="true"]{opacity:.75;cursor:progress}
+/* tela 8: um texto e os botões do estado */
+.au{text-align:left;margin:0 0 1.2rem}
+.au-txt{font-size:1.02rem;line-height:1.55;color:var(--ink)}
+.au-txt p{margin:0 0 .6rem}
+.au-txt p:last-child{margin-bottom:0}
+.au-txt b{font-weight:700;color:var(--accent)}
+.au-txt a{color:var(--accent)}
+.au-cod{margin:0 0 .3rem;font:500 .95rem/1.2 var(--body);color:var(--ink-2)}
+.ok[data-px="confirmada"] .codigo-res{font-size:1.9rem;overflow-wrap:anywhere}
+.au-zap{text-align:left;margin:1.3rem 0 0;padding-top:1.1rem;border-top:1px solid var(--line)}
+.au-zap p{margin:0 0 .7rem;font-size:.95rem;color:var(--ink-2)}
+/* alvo de toque de 44 px nas setas, nos contadores e nos meses, sem mudar o desenho */
+.setas button,.pm button,.meses button{position:relative}
+.setas button::after,.pm button::after,.meses button::after{content:"";position:absolute;inset:-.35rem}
+.extra .pm button::after{inset:-.5rem -.45rem}
+.meses button::after{inset:-.6rem -.2rem}
+@media (prefers-reduced-motion:reduce){.dia--vazio{animation:none}.dias--agenda .dia,.horas--agenda .hora,.escolha{transition:none}
+  .dias--agenda .dia:active,.horas--agenda .hora:active,.escolha:active{transform:none}}
+
 /* dados da casa no pé da página, acima da barra fixa */
 .pe{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.74rem;line-height:1.6;color:var(--ink-2)}
 .pe a{color:var(--ink-2)}
@@ -357,8 +425,10 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   <!-- 1. ONDE -->
   <section class="tela on" data-tela="0">
     <h1>O que você quer reservar?</h1>
-    <div class="destaque" style="margin:0 0 1rem"><b>Preencher este formulário ainda não confirma a reserva.</b> No fim, você envia a
+    <!-- na reserva automática este texto muda; o de cada modo está em TEXTOS_AUTO e pintarModo() -->
+    <div class="destaque" id="destaqueOnde" style="margin:0 0 1rem"><b>Preencher este formulário ainda não confirma a reserva.</b> No fim, você envia a
       solicitação pelo WhatsApp e a equipe confirma conforme a disponibilidade e as regras da casa.</div>
+    <div class="painel painel--topo" id="painelOnde" hidden></div>
     <p class="sub">Valor por adulto no Pix da reserva. Ele muda por dia da semana e o do dia aparece no passo seguinte.</p>
     <!-- data-piso é só o número interno do rodízio (1 = Tradicional, 2 = Fusion); o site não cita localização -->
     <div class="ops" id="onde">
@@ -394,10 +464,12 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     <div class="dias-wrap"><div class="dias" id="dias"></div></div>
     <div class="setas"><button type="button" id="diaEsq" aria-label="Ver dias anteriores">&#8592;</button>
       <button type="button" id="diaDir" aria-label="Ver próximos dias">&#8594;</button></div>
+    <div class="painel" id="painelDia" hidden></div>
     <p class="aviso-hoje" id="avisoHoje" hidden></p>
     <p class="dia-escolhido" id="diaEscolhido" aria-live="polite">Você pode reservar com até 60 dias de antecedência.</p>
     <span class="rot" id="rotHora">Horário da reserva</span>
     <div class="horas" id="horas"></div>
+    <div class="painel" id="painelHora" hidden></div>
     <!-- tolerância de chegada, do jeito que a casa escreveu (09/10/2026) -->
     <div class="destaque" id="caixaTolerancia">
       <h3>Tolerância de chegada</h3>
@@ -483,6 +555,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       <div class="aviso" id="avisoSinal"></div>
     </div>
     <div class="aviso caixa-rodizio">Para o valor infantil é <b>obrigatório apresentar RG ou certidão</b> da criança no caixa, e o bariátrico apresenta a <b>carteirinha</b>. Sem o documento, vale o valor de adulto. O <b>PlayKids é grátis</b> para quem paga o rodízio infantil: é só retirar a pulseirinha no caixa (fliperama à parte).</div>
+    <!-- reserva automática: o que o servidor respondeu quando a pessoa tocou em Continuar -->
+    <div class="painel" id="painelGrupo" hidden></div>
   </section>
 
   <!-- 4. EXTRAS -->
@@ -490,6 +564,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     <h1>Quer somar alguma coisa?</h1>
     <p class="sub">O Kit Festa é pago junto com a reserva. A taxa de bolo você só marca aqui e paga na casa, no dia.</p>
     <div id="extras"></div>
+    <div class="painel" id="painelKit" hidden></div>
     <div class="aviso">Confete explosivo, glitter e parecidos <b>não são permitidos</b>. O uso gera taxa de limpeza de R$ 300,00.</div>
   </section>
 
@@ -503,28 +578,30 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       <label class="op"><input type="radio" name="decor" value="1">
         <b>Vou trazer a minha</b><em>Você traz e monta. O espaço depende da disponibilidade na data.</em><span class="val">a confirmar</span></label>
     </div>
-    <div class="aviso">A casa <b>não faz decoração</b>. O espaço para a sua decoração está <b>sujeito à disponibilidade</b>: a casa verifica a data e confirma pelo WhatsApp junto com a reserva.</div>
+    <div class="aviso" id="avisoDecor">A casa <b>não faz decoração</b>. O espaço para a sua decoração está <b>sujeito à disponibilidade</b>: a casa verifica a data e confirma pelo WhatsApp junto com a reserva.</div>
   </section>
 
   <!-- 6. DADOS -->
   <section class="tela" data-tela="5">
     <h1>Seus dados</h1>
-    <p class="sub">É por aqui que a casa confirma com você.</p>
+    <p class="sub" id="subDados">É por aqui que a casa confirma com você.</p>
     <label class="fld"><span>Nome completo</span><input id="nome" type="text" placeholder="Maria Souza" autocomplete="name" aria-describedby="erroGeral"></label>
     <label class="fld"><span>WhatsApp</span><input id="fone" type="tel" inputmode="tel" placeholder="(21) 99999-9999" autocomplete="tel" aria-describedby="erroGeral"></label>
     <label class="fld"><span>Ocasião</span>
       <select id="ocasiao"><option>Só comer</option><option>Aniversário</option><option>15 anos</option><option>Confraternização</option><option>Encontro de família</option></select></label>
     <label class="fld"><span>Alguma observação</span><textarea id="obs" placeholder="Alergia, cadeirinha de bebê, cadeira de rodas"></textarea></label>
-    <div class="aviso"><b>Acessibilidade:</b> se alguém do grupo precisa de acessibilidade, <a class="zap-acesso" href="#" target="_blank" rel="noopener">fale com um atendente pelo WhatsApp</a> antes de enviar a reserva.</div>
-    <p class="sub" style="font-size:.82rem;margin-top:1rem">Seu nome e WhatsApp servem só para a casa confirmar esta reserva.
+    <p class="aviso-obs" id="avisoObs" hidden>Se for sobre saúde, como alergia, escreva só o que a equipe precisa saber no dia. Ela usa isso só no atendimento.</p>
+    <div class="aviso" id="avisoAcesso"><b>Acessibilidade:</b> se alguém do grupo precisa de acessibilidade, <a class="zap-acesso" href="#" target="_blank" rel="noopener">fale com um atendente pelo WhatsApp</a> antes de enviar a reserva.</div>
+    <p class="sub" id="usoDados" style="font-size:.82rem;margin-top:1rem">Seu nome e WhatsApp servem só para a casa confirmar esta reserva.
       Veja a <a href="/politica-de-privacidade/" target="_blank" rel="noopener" style="color:var(--accent)">Política de Privacidade</a>.</p>
   </section>
 
   <!-- 7. CONTRATO E RESUMO -->
   <section class="tela" data-tela="6">
     <h1>Confira e concorde</h1>
+    <div class="painel painel--topo" id="painelContrato" hidden></div>
     <p class="sub" id="subContrato">A reserva só entra na agenda depois do Pix e do comprovante enviado no WhatsApp. No dia, cada um paga o restante no caixa.</p>
-    <div class="destaque" style="margin:0 0 1rem"><b>Esta é uma solicitação de reserva.</b> Ela só fica confirmada quando a equipe
+    <div class="destaque" id="destaqueContrato" style="margin:0 0 1rem"><b>Esta é uma solicitação de reserva.</b> Ela só fica confirmada quando a equipe
       responder no WhatsApp, conforme a disponibilidade e as regras da casa.</div>
     <!-- a modalidade é escolhida no passo "Quem vai"; aqui fica o lembrete, com atalho para trocar -->
     <div class="aviso" id="formaPag" style="margin:0 0 1rem"><span id="modalidadeTxt"></span>
@@ -539,7 +616,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     <div class="contrato" style="margin-top:1rem">
       <h2>Contrato de reserva</h2>
       <ul>
-        <li><span><b>Confirmação:</b> preencher o formulário não confirma a reserva. A solicitação segue para o WhatsApp, onde a equipe confirma conforme a disponibilidade e as regras da casa.</span></li>
+        <li id="regraConfirma"><span><b>Confirmação:</b> preencher o formulário não confirma a reserva. A solicitação segue para o WhatsApp, onde a equipe confirma conforme a disponibilidade e as regras da casa.</span></li>
         <li id="regraChegada"><span><b>Tolerância de chegada:</b> <span id="tolerancia">a reserva do rodízio é para as 18h30. Terça a sexta: chegada de todos até 19h30. Sábados, domingos e feriados: chegada de todos até 19h. Após a tolerância, a reserva perde a garantia e o grupo fica sujeito à disponibilidade.</span></span></li>
         <li id="regraSinal"><span><b>Antecipação:</b> para confirmar a reserva, é necessário antecipar rodízios conforme o tamanho do grupo: <span class="regra-sinal-txt"></span> O valor antecipado, pago no Pix pelo valor em dinheiro, é utilizado para a confirmação da reserva. O restante é pago no dia, no caixa, só por quem comparecer. Kit Festa e pista de boliche são pagos inteiros na reserva.</span></li>
         <li id="regraExclusiva" hidden><span><b>Pagamento integral antecipado (mesa exclusiva):</b> com o pagamento antecipado de todos os rodízios de adultos, o grupo garante uma mesa exclusiva, sem horário máximo de tolerância para chegada. Crianças e aniversariante pagam no caixa. O pagamento não é reembolsável.</span></li>
@@ -573,6 +650,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       <div class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg></div>
       <p class="pixA-retoma" id="pixRetoma" hidden>Você tem um Pix desta reserva</p>
       <h1 id="tituloOk">Falta só enviar</h1>
+      <p class="au-cod" id="codigoRot" hidden>Código</p>
       <p class="codigo-res" id="codigoRes">SS-0000</p>
       <!-- fase 2: avisos do Pix pago no site (o /assets/pix.js desenha o Pix em #pixArea) -->
       <div id="pixTeste"></div>
@@ -581,6 +659,11 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       <div class="pixA-nota pixA-nota--erro" id="pixErro" hidden><p id="pixErroTxt" style="margin:0"></p><div id="pixErroLinks"></div></div>
       <div class="destaque" id="avisoConfirma" style="text-align:left;margin:0 0 1rem"><b>Sua reserva ainda não está confirmada.</b> Envie a
         solicitação pelo WhatsApp: a equipe confirma conforme a disponibilidade e as regras da casa.</div>
+      <!-- reserva automática: o texto e os botões de cada estado, desenhados por auTela(); o Pix continua em #pixArea -->
+      <div class="au" id="au" hidden>
+        <div class="au-txt" id="auTxt"></div>
+        <div class="saidas" id="auSaidas"></div>
+      </div>
       <!-- N4: o botão de pagar logo abaixo da explicação, antes do resumo (a 375 x 667 ele precisa aparecer sem rolar) -->
       <div class="pixA" id="pixA" hidden>
         <div class="pixA-antes" id="pixAntes" hidden>
@@ -608,6 +691,10 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       <div class="pixA-links" id="pixDepoisLinks" hidden>
         <button type="button" class="pix-link" id="copiarNumero"><span data-rot>Copiar o número do pagamento</span></button>
       </div>
+      <div class="au-zap" id="auZap" hidden>
+        <p>Se quiser, mande a reserva para a equipe. É opcional: sua vaga já está garantida.</p>
+        <a class="pix-btn pix-btn--fantasma" id="auZapLink" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp (opcional)</a>
+      </div>
       <p class="pixA-depois" id="pixDepois" hidden>Para mudar algo depois de pagar, fale com a equipe pelo WhatsApp.</p>
       <!-- só aparece no computador: lá o botão abre o WhatsApp Web -->
       <p class="pc-ajuda" id="pcAjuda" hidden>No computador, a reserva abre no WhatsApp Web. Prefere o aplicativo? <button type="button" id="copiarMsg">Copie a mensagem</button> e cole na conversa com o Santo Strike, (21) 98879-9699.</p>
@@ -634,6 +721,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
 
 <!-- fase 2: pagamento por Pix dentro do site (window.SantoPix); sem ele a tela 8 fica como era -->
 <script src="/assets/pix.js"></script>
+<!-- reserva automática: dias, horas de pista e kit com vaga (window.SantoVagas); sem ele a página fica como era -->
+<script src="/assets/vagas.js"></script>
 <script>
 (function(){
   /* Folder oficial dos rodízios (conferido em 26/09/2026). O Pix pago no ato
@@ -702,8 +791,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   }
   function diasDeAntecedencia(d){
     if (!d) return 0;
-    var hoje = soDia(new Date());
-    return Math.round((d - hoje) / 86400000);
+    return Math.round((d - hojeBase()) / 86400000);
   }
   /* dia que entra na promoção dos R$ 49,99: Rodízio Tradicional, terça a quinta (sem
      feriado nem véspera) e 7 dias de antecedência. Só vale pagando tudo. */
@@ -913,8 +1001,9 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     return e.preco;
   }
   function indisponivel(e){
-    return e.id === 'kit' && !!st.data && st.data.getDay() === 6;
+    return e.id === 'kit' && !!st.data && (st.data.getDay() === 6 || kitReservado());
   }
+  function kitForaTxt(){ return kitReservado() ? 'já reservado' : 'fora aos sábados'; }
 
   /* ---------- conta ----------
      Separa o que se paga agora, no Pix da reserva (sinal ou todos os
@@ -973,7 +1062,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
         var q = st.extras[e.id] || 0, p = precoExtra(e);
         if (q && !e.antecipado) out.push((q > 1 ? q + '× ' : '') + e.nome + ': ' + (p ? moeda(p * q) + ', pago na casa.' : 'cortesia.'));
       });
-      if (st.decor) out.push('Decoração própria: a casa confirma se há espaço na data.');
+      if (st.decor) out.push(auto() ? 'Decoração própria: o espaço não está garantido. Pergunte à equipe pelo WhatsApp.'
+                                    : 'Decoração própria: a casa confirma se há espaço na data.');
     }
     return out;
   }
@@ -1012,11 +1102,12 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       return +p[0] * 60 + +p[1];
     } catch (e) { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
   }
-  function ehHoje(d){ return !!d && soDia(d).getTime() === soDia(new Date()).getTime(); }
+  function ehHoje(d){ return !!d && soDia(d).getTime() === hojeBase().getTime(); }
   /* Card "Hoje": reserva do mesmo dia só pelo TagMe (assets/hoje.js). Sem
      SantoHoje, ou com a casa fechada, o dia de hoje fica de fora como sempre. */
   var cardHoje = null;
   function hojeAberto(){
+    if (VG && situacao() === 'pausada') return false;      /* a casa pausou o site: a página de hoje também cobra Pix */
     try { return !!(window.SantoHoje && SantoHoje.estado() !== 'fechado'); } catch (e) { return false; }
   }
   function fmtH(h){ var p = String(h).split(':'); return +p[0] + 'h' + (+p[1] ? p[1] : ''); }
@@ -1040,6 +1131,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   }
   /* a hora muda: só o rótulo do card, sem refazer os radios (perderia o dia marcado) */
   if (window.SantoHoje) SantoHoje.aoMudar(function(){
+    if (agendaManda()) return;      /* reserva automática: hoje é um dia comum da lista do servidor */
     var deve = st.tipo === 'mesa' && hojeAberto();
     if (deve && cardHoje) rotuloHoje();
     else if (deve !== !!cardHoje){
@@ -1066,7 +1158,10 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     marcarMes();
   }
   function montarDias(){
-    var box = $('dias'), meses = $('meses'); box.innerHTML = ''; meses.innerHTML = '';
+    var box = $('dias'), meses = $('meses');
+    if (agendaManda()) { montarDiasAgenda(box, meses); return; }
+    if (VG) { calendarioLigado(true); painel('painelDia', null); box.classList.remove('dias--agenda'); }
+    box.innerHTML = ''; meses.innerHTML = '';
     var hoje = soDia(new Date()), mes = -1;
     cardHoje = null;
     if ($('avisoHoje')) $('avisoHoje').hidden = true;
@@ -1109,6 +1204,9 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       })(new Date(d), lab.querySelector('input'));
       box.appendChild(lab);
     }
+    /* a casa pausou o site com um dia já escolhido: ele continua marcado, se existir nesta lista */
+    var jaTinha = st.data && box.querySelector('input[value="' + isoDe(st.data) + '"]');
+    if (jaTinha) jaTinha.checked = true;
     box.scrollLeft = 0;
     marcarMes();
   }
@@ -1133,7 +1231,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   function horarios(){
     if (st.tipo === 'pista'){
       var l = ['18:00','19:00','20:00','21:00','22:00'];
-      if (!ehHoje(st.data)) return l;
+      if (auto() || !ehHoje(st.data)) return l;        /* na reserva automática, a hora livre vem do servidor */
       var agora = minutosBrasilia();
       var futuras = l.filter(function(h){ var p = h.split(':'); return +p[0] * 60 + +p[1] > agora; });
       return futuras.length ? futuras : [l[l.length - 1]];
@@ -1148,21 +1246,27 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   }
   function montarHoras(){
     var box = $('horas'); box.innerHTML = '';
-    var lista = horarios();
+    var lista = horarios(), soHoras = auto() && st.tipo === 'pista';
+    if (VG) { box.classList.toggle('horas--agenda', soHoras); painel('painelHora', null); }
     if (lista.length === 1){
       st.hora = lista[0];
       box.innerHTML = '<div class="hora-fixa"><b>' + fmtHora(lista[0]) + '</b><span>' + textoChegada() + '</span></div>';
       return;
     }
     if (lista.indexOf(st.hora) < 0) st.hora = null;
+    var pedida = st.hora;
+    if (soHoras && pedida && !horaServe(pedida)) st.hora = null;
     lista.forEach(function(h){
+      if (soHoras && !horaServe(h)) { box.appendChild(botaoHoraFora(h)); return; }
       var lab = document.createElement('label');
       lab.className = 'hora';
       lab.innerHTML = '<input type="radio" name="hora" value="' + h + '"' + (h === st.hora ? ' checked' : '') + '>' + h +
         (st.tipo === 'pista' && st.piso && h === '18:00' ? ' · R$ 40' : '');
-      lab.querySelector('input').addEventListener('change', function(){ st.hora = h; atualizar(); });
+      lab.querySelector('input').addEventListener('change', function(){ st.hora = h; if (VG) painel('painelHora', null); atualizar(); });
       box.appendChild(lab);
     });
+    /* a hora que a pessoa já tinha escolhido não tem pista neste dia: explica e oferece as outras */
+    if (soHoras && pedida && !st.hora && st.tela === 1) explicarHora(pedida);
   }
 
   /* ---------- extras na tela ---------- */
@@ -1175,20 +1279,21 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     EXTRAS.forEach(function(e){
       var p = precoExtra(e), fora = indisponivel(e);
       if (fora){
-        if (st.extras[e.id]) avisa('O Kit Festa não vale aos sábados e saiu da reserva.');
+        if (st.extras[e.id]) avisa(kitReservado() ? 'O Kit Festa desta noite já foi reservado e saiu da reserva.' : 'O Kit Festa não vale aos sábados e saiu da reserva.');
         st.extras[e.id] = 0;
       }
       var div = document.createElement('div');
       div.className = 'extra' + (e.foto ? ' extra--arte' : '') + (fora ? ' fora' : '');
       div.innerHTML = (e.foto ? '<img src="' + e.foto + '" alt="" width="420" height="650" loading="lazy" decoding="async">'
                               : '<span class="semfoto" aria-hidden="true">' + (ICONES[e.ico] || '') + '</span>') +
-        '<b>' + e.nome + '</b><span class="val" id="p_' + e.id + '">' + (fora ? 'fora aos sábados' : p ? moeda(p) : 'cortesia') + '</span>' +
+        '<b>' + e.nome + '</b><span class="val" id="p_' + e.id + '">' + (fora ? kitForaTxt() : p ? moeda(p) : 'cortesia') + '</span>' +
         '<em>' + e.desc + '</em>' +
         '<div class="pm"><button type="button" data-ex="' + e.id + '" data-d="-1" aria-label="Menos: ' + e.nome + '">&minus;</button>' +
         '<output id="q_' + e.id + '">' + (st.extras[e.id] || 0) + '</output>' +
         '<button type="button" data-ex="' + e.id + '" data-d="1" aria-label="Mais: ' + e.nome + '"' + (fora ? ' disabled' : '') + '>+</button></div>';
       box.appendChild(div);
     });
+    pintarKit();
   }
   /* ---------- decoração: a casa não decora, a pessoa pode trazer a dela ---------- */
   $('decors').addEventListener('change', function(ev){ st.decor = ev.target.value === '1'; atualizar(); });
@@ -1213,6 +1318,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   function mostra(sel, sim){ [].forEach.call(document.querySelectorAll(sel), function(el){ el.hidden = !sim; }); }
 
   function atualizar(){
+    pintarModo();
     var d = st.data, rod = comRodizio(), promo = usaPromo();
     if (st.horas > maxHoras()) st.horas = maxHoras();
 
@@ -1256,7 +1362,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     $('avisoJogar').innerHTML = avisoJogarAntes(); $('avisoJogar').hidden = !avisoJogarAntes();
     EXTRAS.forEach(function(e){
       var el = $('p_' + e.id);
-      if (el){ var p = precoExtra(e); el.textContent = indisponivel(e) ? 'fora aos sábados' : p ? moeda(p) : 'cortesia'; }
+      if (el){ var p = precoExtra(e); el.textContent = indisponivel(e) ? kitForaTxt() : p ? moeda(p) : 'cortesia'; }
     });
     /* as duas formas de garantir a reserva, com o valor de cada uma, e a
        tabela da antecipação com a faixa do grupo acesa */
@@ -1305,7 +1411,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     }
     var passos = ativas(), atual = passos.indexOf(st.tela) + 1;
     $('barra').style.transform = 'scaleX(' + Math.min(1, atual / passos.length) + ')';
-    $('passoNome').textContent = NOMES[st.tela];
+    $('passoNome').textContent = st.tela === 7 && auto() ? 'Pagamento' : NOMES[st.tela];
     $('passoNum').textContent = atual + ' de ' + passos.length;
 
     /* passo 1 */
@@ -1326,6 +1432,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     $('subDia').textContent = st.tipo === 'pista' ? 'A pista é por hora: escolha o dia e o horário de jogo. Fechado às segundas e no 3º domingo do mês.' + AVISO_RECESSO
       : st.tipo === 'festa' ? 'A casa abre às 18h. Fechado às segundas e no 3º domingo do mês.' + AVISO_RECESSO
       : 'A reserva do rodízio é sempre para as 18h30. Fechado às segundas e no 3º domingo do mês.' + AVISO_RECESSO;
+    /* passado o recesso, a frase dele não diz mais nada */
+    if (auto() && VG.hoje() > RECESSO.ate) $('subDia').textContent = $('subDia').textContent.replace(AVISO_RECESSO, '');
     /* tolerância em destaque: a linha do dia escolhido fica em negrito */
     $('caixaTolerancia').hidden = !rod;
     $('tolSemana').classList.toggle('hoje', !!d && !curta && !exclusivaOn());
@@ -1335,7 +1443,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       : 'Prefere chegar sem horário máximo? No próximo passo, escolha o <b>pagamento integral antecipado</b>, que garante uma mesa exclusiva para o grupo.';
     $('diaEscolhido').innerHTML = d
       ? 'Dia escolhido: <b>' + (ehHoje(d) ? 'hoje, ' : '') + DIAS_LONGO[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() + '</b>.' +
-        (ehHoje(d) ? '<br><span class="aviso-hoje">Reserva para hoje: <b>depende da disponibilidade</b>. No fim, envie pelo WhatsApp e aguarde a equipe confirmar se ainda tem vaga.</span>' : '')
+        (ehHoje(d) && !auto() ? '<br><span class="aviso-hoje">Reserva para hoje: <b>depende da disponibilidade</b>. No fim, envie pelo WhatsApp e aguarde a equipe confirmar se ainda tem vaga.</span>' : '')
       : 'Você pode reservar com até 60 dias de antecedência.';
     /* o feriado só muda o preço de segunda a quinta; de sexta a domingo o preço já é o do dia */
     var mudaPreco = !!d && d.getDay() >= 1 && d.getDay() <= 4;
@@ -1420,6 +1528,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       ? 'Festa é orçamento: a casa responde pelo WhatsApp com os valores e os pacotes para a data.'
       : 'Depois da confirmação da equipe, a reserva entra na agenda com o Pix pago e o comprovante enviado no WhatsApp.' +
         (rod && (!pagaTudo() || restanteNoCaixa().length || anivComDesconto()) ? ' No dia, o restante é pago no caixa.' : '');
+    if (auto()) $('subContrato').textContent = 'A reserva é confirmada quando o Pix é aprovado.' +
+      (rod && (!pagaTudo() || restanteNoCaixa().length || anivComDesconto()) ? ' No dia, o que faltar é pago no caixa.' : '');
     pintarResumo($('resumo'));
     pintarNoDia($('noDia'));
     $('docs').hidden = !precisaDocs();
@@ -1479,7 +1589,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       return (i && /^(de|da|do|das|dos|e)$/.test(p)) ? p : p.charAt(0).toUpperCase() + p.slice(1);
     }).join(' ');
   }
-  function mensagemWhatsApp(pago){
+  /* confirmada = a reserva automática já confirmou: a mensagem é opcional e leva o código e o comprovante */
+  function mensagemWhatsApp(pago, confirmada){
     var d = st.data, festa = st.tipo === 'festa', pista = st.tipo === 'pista', rod = comRodizio(), L = [];
     pago = !!pago && !festa;
     var pl = function(n, um, varios){ return n + ' ' + (n > 1 ? varios : um); };
@@ -1489,10 +1600,13 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       itens.forEach(function(s){ L.push('- ' + s); });
     };
 
-    L.push(festa ? 'Olá! Quero um orçamento de festa no Santo Strike.'
-         : pago ? 'Olá! Já paguei o antecipado da minha reserva pelo site do Santo Strike.' : 'Olá! Quero solicitar uma reserva no Santo Strike.');
-    L.push('(enviado pelo site de reservas)');
-    L.push('', festa ? 'Pedido: orçamento de festa' : 'Pedido: ' + $('codigoRes').textContent);
+    if (confirmada) L.push('Olá. Minha reserva já está confirmada pelo site do Santo Strike.', 'Código: ' + MARCA_COD, 'Comprovante: ' + MARCA_LINK);
+    else {
+      L.push(festa ? 'Olá! Quero um orçamento de festa no Santo Strike.'
+           : pago ? 'Olá! Já paguei o antecipado da minha reserva pelo site do Santo Strike.' : 'Olá! Quero solicitar uma reserva no Santo Strike.');
+      L.push('(enviado pelo site de reservas)');
+      L.push('', festa ? 'Pedido: orçamento de festa' : 'Pedido: ' + $('codigoRes').textContent);
+    }
 
     /* a reserva: onde, quando e para quê */
     var res = [];
@@ -1573,7 +1687,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       av.push('Sem o documento, vale o valor de adulto');
     }
     bloco('Avisos', av);
-    if (pago) L.push('', 'Falta só confirmar a data. Se não estiver disponível, me avisem por aqui.');
+    if (pago && !confirmada) L.push('', 'Falta só confirmar a data. Se não estiver disponível, me avisem por aqui.');
 
     var cli = ['Nome: ' + nomeBonito($('nome').value), 'WhatsApp: ' + foneBonito($('fone').value)];
     if ($('obs').value.trim()) cli.push('Observação: ' + $('obs').value.trim());
@@ -1619,8 +1733,9 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
      a pessoa está no app do banco: o que refaz a tela 8 sem o `st` fica só neste
      aparelho (localStorage), por no máximo 24 h. */
   var PX = window.SantoPix || null;
+  var VG = PX && window.SantoVagas ? window.SantoVagas : null;      /* a agenda da reserva automática, mais abaixo */
   var CHAVE_PIX = 'santoPixReserva', VIDA_PIX = 24 * 3600000;
-  var MARCA_VALOR = '\u0001VALOR\u0001', MARCA_PAG = '\u0001PAGAMENTO\u0001';
+  var MARCA_VALOR = '\u0001VALOR\u0001', MARCA_PAG = '\u0001PAGAMENTO\u0001', MARCA_COD = '\u0001CODIGO\u0001', MARCA_LINK = '\u0001LINK\u0001';
   /* descartado: Pix largado que o servidor não conseguiu cancelar (D9), conferido de novo antes do próximo.
      msgEspecial: a mensagem do WhatsApp de "Pix já recebido" e "valor diferente" (N1), com o número do pagamento */
   var pixA = { modo:'hoje', rec:null, ctrl:null, tentativa:null, gerando:false, erros:0, mudou:false, retomada:false,
@@ -1642,7 +1757,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   }
   /* o que define a cobrança: mudou isto, o Pix gerado não vale mais (nome e observação não contam) */
   function pxSig(){ return JSON.stringify([pxPedido(), Math.round(total() * 100)]); }
-  function pxMesmoPix(){ return !!(PX && pixA.rec && pixA.rec.pix && st.tipo !== 'festa' && pixA.rec.sig === pxSig()); }
+  function pxMesmoPix(){ return !!(PX && pixA.rec && pixA.rec.pix && st.tipo !== 'festa' && pixA.rec.sig === (pixA.rec.auto ? auSig() : pxSig())); }
   /* tudo o que refaz a tela 8 sem o st */
   function pxRegistro(){
     var nome = nomeBonito($('nome').value), cod = $('codigoRes').textContent;
@@ -1657,12 +1772,12 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   function pxTotalTxt(){ return pixA.retomada && pixA.rec ? pixA.rec.totalTxt : totalTexto(); }
   function pxMsgHoje(){ return pixA.retomada && pixA.rec ? pixA.rec.msgHoje : mensagemWhatsApp(); }
   /* a mensagem paga: o molde guardado com o valor e o número que o servidor devolveu (nunca o total da tela) */
-  function pxMsgPaga(){
+  function pxMsgPaga(molde){
     var r = pixA.rec, x = r && r.resultado;
     if (!x) return pxMsgHoje();
     var pag = ['- Pix pago no site' + (x.modo === 'simulado' ? ' (SIMULADO, nenhum Pix real)' : ''),
                '- Valor: ' + moeda(x.valor), '- Número do pagamento: ' + x.numero].join('\n');
-    return r.msgPaga.split(MARCA_VALOR).join(moeda(x.valor)).split(MARCA_PAG).join(pag);
+    return (molde || r.msgPaga).split(MARCA_VALOR).join(moeda(x.valor)).split(MARCA_PAG).join(pag);
   }
   /* N1: já existe um Pix pago (409 ja_pago, ou o Pix largado que já tinha sido pago) ou o Pix pago tem outro valor.
      O molde pago, com o número e o valor que o servidor devolveu; nunca "envio a foto do comprovante".
@@ -1693,7 +1808,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     var p = rec && rec.pix;
     if (!PX || !p || !p.id || !p.token || rec.resultado) return Promise.resolve({});
     return PX.cancelar(p.id, p.token).then(function(r){
-      if (PX.jaPago(r)) return { pago:{ numero:String(r.numero == null ? '' : r.numero), valor:r.valor != null ? Number(r.valor) : Number(p.valor), modo:p.modo } };
+      if (PX.jaPago(r)) return { pago:{ numero:String(r.numero == null ? '' : r.numero), valor:r.valor != null ? Number(r.valor) : Number(p.valor), modo:p.modo, reserva:r.reserva || null } };
       if (r.ok) return { cancelado:true };
       if (r.erro !== 'token_invalido' && r.erro !== 'nao_encontrado') pixA.descartado = { pix:p, sig:rec.sig, total:rec.total, resultado:null };
       return {};
@@ -1702,6 +1817,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   /* o Pix largado já tinha sido pago: a mesma reserva = "Pix recebido"; reserva mudada = "Pix já recebido" com o número */
   function pxPagoDescartado(rec, pago, mesma){
     if (st.tela !== 7) return;
+    if (rec.auto) { auAntigoPago(rec, pago, mesma); return; }
     if (mesma){
       pixA.rec = rec;
       var s ={ valor:pago.valor, numero:pago.numero, modo:pago.modo };
@@ -1736,7 +1852,11 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     ['pixRecebido','pixMudou','pixErro','pixA','pixAntes','pixLibera','pixDepoisLinks','pixDepois'].forEach(function(id){ $(id).hidden = true; });
     $('pixTeste').innerHTML = '';
     $('avisoConfirma').hidden = false;
+    /* o que a reserva automática esconde ou mostra na tela 8 volta ao lugar */
+    ['codigoRes','enviarWpp','resumoOk','noDiaOk'].forEach(function(id){ $(id).hidden = false; });
+    ['au','auZap','codigoRot'].forEach(function(id){ $(id).hidden = true; });
     $('pixA').parentNode.removeAttribute('data-px');
+    if (au.titulo) { au.titulo = false; $('tituloOk').textContent = 'Falta só enviar'; }
     pixA.msgEspecial = null;
     pxSelo(null);
     pxZap(true, linkWhatsApp(pxMsgHoje()));
@@ -1765,6 +1885,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   /* WhatsApp da equipe a partir do bloco do Pix: "paguei e não apareceu" (variante B) e "foi devolvido" */
   function pxZapEquipe(motivo){
     var r = pixA.rec, pre = (window.SantoHoje && SantoHoje.prefixoTeste) || '', L;
+    if (r.auto) return auZapEquipe(motivo);
     if (motivo === 'devolvido') L = ['Olá! O Pix da reserva ' + r.codigo + ' foi devolvido e quero ajuda para pagar.', 'Valor: ' + moeda(Number(r.pix.valor)), 'Nome: ' + r.nome];
     else L = ['Olá! Paguei o Pix da reserva ' + r.codigo + ' e a tela não atualizou.', 'Valor: ' + moeda(Number(r.pix.valor)),
               'Pix gerado às ' + PX.horaDe(new Date(r.criadoEm).toISOString()), 'Envio a foto do comprovante aqui.', 'Nome: ' + r.nome];
@@ -1793,6 +1914,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     pixA.retomada = false; pixA.tocouZap = false;
     $('pixRetoma').hidden = true; $('pixOutraBox').hidden = true;
     if (!festa) pixA.avisoHoje = $('avisoConfirma').innerHTML;
+    if (!festa && (agendaManda() || (r && r.auto && r.sig === auSig()))) { auEntrar(); return; }
+    if (r && r.auto) { auLargarSozinho(vez); r = null; }   /* virou festa, ou a casa pausou o site e a reserva mudou */
     pxEsconder();
     if (festa || !(total() > 0)) { if (r) { PX.apagar(CHAVE_PIX); pixA.rec = null; } pixA.modo = 'hoje'; return; }   /* orçamento e valor zero: sem Pix */
     if (r && r.pix){
@@ -1808,6 +1931,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       PX.apagar(CHAVE_PIX); pixA.rec = null; pixA.tentativa = null; pixA.mudou = 'incerto';
     }
     pixA.modo = 'hoje';
+    if (situacao() === 'pausada') { auNotaPausa(); return; }      /* a casa pausou o site: WhatsApp, sem Pix */
     /* D9: a reserva mudou com um Pix gerado: cancela o antigo antes de oferecer o novo (e descobre se já foi pago) */
     var largar = r && r.pix && !r.resultado && r.sig !== pxSig() ? pxDescartar(r) : Promise.resolve({});
     Promise.all([largar, PX.disponivel()]).then(function(v){
@@ -1891,6 +2015,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     $('pixA').hidden = false; $('pixAntes').hidden = true;
     pxZap(false); $('pcAjuda').hidden = true;
     if (pixA.ctrl) pixA.ctrl.destruir();
+    if (r.auto) { auMostrarPix(retomada); return; }
     pixA.ctrl = PX.montar($('pixArea'), {
       pix:r.pix, tituloEl:$('tituloOk'), tituloNoBloco:true, retomada:!!retomada, valorEsperado:r.total,
       saida:{ texto:'Prefiro combinar pelo WhatsApp', aoTocar:function(){ pxHoje('preferiu'); } },
@@ -1908,6 +2033,13 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   function pxAprovado(s){ if (!pixA.rec) return; pxResultado(s, false); pxAprovadoTela(true); }
   /* aprovado, mas com valor diferente do total da tela: não libera "reserva paga"; fluxo de hoje com o número à vista */
   function pxValorPago(s){ if (!pixA.rec) return; pxResultado(s, true); pxHoje('valorPago'); }
+  /* o resumo e o rodapé passam a dizer que já foi pago */
+  function pxResumoPago(valor){
+    var el = $('resumoOk'), sec = el.querySelector('.l--sec span'), tot = el.querySelector('.l--total');
+    if (sec) sec.textContent = 'Pago no Pix, pelo site';
+    if (tot) { tot.firstElementChild.textContent = 'Total pago no Pix'; tot.lastElementChild.textContent = moeda(Number(valor)); }
+    $('totalRot').textContent = 'Pago no Pix'; $('total').textContent = moeda(Number(valor));
+  }
   /* "Pix recebido": nunca "confirmada" aqui, a equipe ainda confirma a data */
   function pxAprovadoTela(novo){
     var r = pixA.rec, x = r.resultado;
@@ -1920,15 +2052,12 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     $('pixRecebido').hidden = false;
     $('avisoConfirma').innerHTML = '<b>A equipe ainda confirma a data.</b> Envie a reserva pelo WhatsApp: com o Pix já pago, a equipe só precisa confirmar a disponibilidade.';
     $('passosPix').hidden = true; $('textoOk').hidden = true;
-    var el = $('resumoOk'), sec = el.querySelector('.l--sec span'), tot = el.querySelector('.l--total');
-    if (sec) sec.textContent = 'Pago no Pix, pelo site';
-    if (tot) { tot.firstElementChild.textContent = 'Total pago no Pix'; tot.lastElementChild.textContent = moeda(x.valor); }
+    pxResumoPago(x.valor);
     pxZap(true, linkWhatsApp(pxMsgPaga()));
     $('enviarWpp').textContent = 'Enviar reserva paga pelo WhatsApp';
     $('pixDepoisLinks').hidden = false; $('pixDepois').hidden = false;
     $('voltar').hidden = true;                       /* depois de pagar, mudar algo é com a equipe */
     $('pcAjuda').hidden = NO_CELULAR;
-    $('totalRot').textContent = 'Pago no Pix'; $('total').textContent = moeda(x.valor);
     if (pixA.retomada) pxRetomadaLinks();
     window.scrollTo(0, 0);                           /* o "Pix recebido" e o número no alto da tela */
     PX.focar($('tituloOk'));
@@ -2019,6 +2148,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     if (!PX) return;
     var g = PX.ler(CHAVE_PIX);
     if (!g) return;
+    if (g.auto) { auRetomar(g); return; }
     var ok = g.v === 1 && g.pix && g.pix.id && g.pix.token && typeof g.msgHoje === 'string' && typeof g.msgPaga === 'string' && g.corpo && g.codigo;
     if (!ok || !(Date.now() - g.criadoEm < VIDA_PIX) || (g.enviado && g.dia && g.dia < pxHojeIso())) { PX.apagar(CHAVE_PIX); return; }
     pixA.rec = g; pixA.retomada = true; pixA.avisoHoje = g.avisoHoje || '';
@@ -2069,7 +2199,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       var b = this, r = pixA.rec, pago = !!(r && r.resultado && !r.enviado), vivo = !!(r && r.pix && !r.resultado);
       if (b.getAttribute('aria-busy') === 'true') return;
       if ((pago || vivo) && $('pixOutraAviso').hidden){
-        var aviso = pago ? 'Você já pagou este Pix. Envie a reserva antes de começar outra.'
+        var aviso = r.auto ? auAvisoOutra(r, pago) : pago ? 'Você já pagou este Pix. Envie a reserva antes de começar outra.'
           : 'Este Pix ainda pode estar sendo pago. Se você já pagou, não comece outra reserva: fale com a equipe. Se começar outra, este Pix é cancelado.';
         $('pixOutraAviso').textContent = aviso; $('pixOutraAviso').hidden = false; b.textContent = 'Começar outra mesmo assim';
         PX.anunciar(aviso, true);
@@ -2094,14 +2224,891 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     });
   }
 
+  /* ---------- reserva automática ----------
+     Com a agenda ligada (/assets/vagas.js responde 'auto'), quem manda nos dias, nas horas de pista, no Kit
+     Festa e no limite do grupo é o servidor. A pessoa paga no Pix aqui e vê "Reserva confirmada", sem mandar
+     mensagem. Nos outros modos a página é a de antes:
+       'desligada'  igual, sem nenhuma diferença
+       'pausada'    a casa pausou o site: calendário de antes, WhatsApp e nenhum Pix
+       'fora'       sem servidor ou sem internet: não mostra dia nem cobra
+     Festa é orçamento e nunca passa por aqui. Os textos são os da nota do time Agency (21/12/2026). */
+  var au = { viuGrupo:false, explicado:'', pintado:'', antes:null, timer:null, demora:null, largado:null, titulo:false };   /* titulo: o h1 da tela 8 é da reserva automática */
+  var conf = { vez:0, ocupado:false };                /* a conferência do grupo, no passo 3 */
+  var VALE_PIX = 30.5 * 60000;                        /* o Pix vale 30 min e 30 s; a tela promete 30 */
+
+  function situacao(){ return VG ? VG.estado().situacao : 'desligada'; }
+  /* a reserva automática vale para o que a pessoa está reservando? */
+  function auto(){ return st.tipo !== 'festa' && situacao() === 'auto'; }
+  /* o calendário vem do servidor: sem a resposta dele, nenhum dia aparece */
+  function agendaManda(){ var s = situacao(); return st.tipo !== 'festa' && (s === 'auto' || s === 'carregando' || s === 'fora'); }
+  function isoDe(d){ return d.getFullYear() + '-' + doisDig(d.getMonth() + 1) + '-' + doisDig(d.getDate()); }
+  function dataDe(iso){ var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  /* "hoje" vem do servidor: o relógio do aparelho pode estar errado, e a promoção de 7 dias depende dele */
+  function hojeBase(){ return auto() ? dataDe(VG.hoje()) : soDia(new Date()); }
+  function maiusc(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
+  function diaMes(d){ return doisDig(d.getDate()) + '/' + doisDig(d.getMonth() + 1); }
+  /* "quinta 14/01", com espaço que não quebra: o dia da semana não se separa da data */
+  function nomeDia(iso){ var d = dataDe(iso); return (VG && iso === VG.hoje() ? 'hoje' : DIAS_LONGO[d.getDay()]) + '\u00a0' + diaMes(d); }
+  function juntar(l){ return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0] || ''; }
+  function nPessoas(n){ return n + (n > 1 ? ' pessoas' : ' pessoa'); }
+
+  /* o pedido como o /assets/vagas.js espera. No calendário, antes do passo "Quem vai", vale 1 pessoa e 1 pista
+     por 1 hora. inteiro = o pedido de verdade, com a hora da pista e o Kit Festa */
+  function pedidoVaga(inteiro){
+    var sabe = inteiro || au.viuGrupo;
+    return { tipo:st.tipo, piso:st.piso, pessoas:sabe ? (avulso() ? st.adultos : pessoas()) : 1, pistas:sabe ? st.pistas : 1, horas:sabe ? st.horas : 1,
+             hora:inteiro && st.tipo === 'pista' ? st.hora : null, kit:!!(inteiro && !avulso() && st.extras.kit) };
+  }
+  /* a vaga que este aparelho já segura não conta contra ele: o dia, a hora e o kit dela continuam à escolha */
+  function minhaVaga(iso){
+    var r = pixA.rec, p = r && r.auto && r.pix && !r.resultado && Date.now() < r.pix.vence ? r.corpo.pedido : null;
+    return p && p.data === iso && p.tipo === st.tipo && p.piso === st.piso ? p : null;
+  }
+  function vagaNoDia(iso){
+    var x = VG.situacaoDia(VG.dia(iso), pedidoVaga());
+    return !x.ok && x.motivo.indexOf('fechado') < 0 && minhaVaga(iso) ? { ok:true, motivo:'', livres:null } : x;
+  }
+  function horaServe(h){
+    if (!st.data) return true;
+    var iso = isoDe(st.data), m = minhaVaga(iso);
+    return VG.horaLivre(VG.dia(iso), h, pedidoVaga()) || !!(m && m.hora === h);
+  }
+  function kitReservado(){
+    if (!auto() || !comRodizio() || !st.data || st.data.getDay() === 6) return false;
+    var iso = isoDe(st.data), x = VG.dia(iso), m = minhaVaga(iso);
+    return !!x && x.estado === 'aberto' && !VG.kitLivre(x, st.piso) && !(m && m.extras && m.extras.kit);
+  }
+
+  /* ---- peças: botões, sugestões e painéis ---- */
+  function botao(o){
+    var b = document.createElement(o.href ? 'a' : 'button');
+    b.className = 'pix-btn' + (o.forte ? '' : ' pix-btn--fantasma');
+    if (o.id) b.id = o.id;
+    b.innerHTML = '<span data-rot></span>';
+    b.firstChild.textContent = o.texto;
+    b.hidden = !!o.escondido;
+    if (o.href){
+      b.href = o.href;
+      if (!o.aqui) { b.target = '_blank'; b.rel = 'noopener'; }
+    } else b.type = 'button';
+    if (o.aoTocar) b.addEventListener('click', function(){ if (b.getAttribute('aria-disabled') !== 'true') o.aoTocar(b); });
+    return b;
+  }
+  function ocupar(b, texto){
+    if (!b) return;
+    if (texto) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('data-ocupado', ''); pxRot(b, texto); }
+    else { b.removeAttribute('aria-disabled'); b.removeAttribute('data-ocupado'); }
+  }
+  /* dia sugerido: lembra o cartão da faixa, com o preço daquele dia */
+  function botaoDia(iso, aoTocar){
+    var d = dataDe(iso), b = document.createElement('button'), v = moeda(st.tipo === 'pista' ? precoPista(d, -1) : valorDia(d));
+    b.type = 'button'; b.className = 'escolha'; b.setAttribute('data-ir', iso);
+    b.innerHTML = '<span>' + (iso === VG.hoje() ? 'hoje' : DIAS_LONGO[d.getDay()]) + '</span><b>' + diaMes(d) + '</b><u>' + v + '</u>';
+    b.setAttribute('aria-label', maiusc(nomeDia(iso)) + ', ' + v + (st.tipo === 'pista' ? ' a hora' : ' por adulto'));
+    b.addEventListener('click', function(){ aoTocar(iso); });
+    return b;
+  }
+  function botaoHora(h, aoTocar){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'escolha'; b.setAttribute('data-ir', h);
+    b.innerHTML = '<b>' + fmtHora(h) + '</b>';
+    b.addEventListener('click', function(){ aoTocar(h); });
+    return b;
+  }
+  /* as saídas de um painel ou da tela 8: sugestões (dias ou horas) e até três botões */
+  function porSaidas(cx, o){
+    cx.innerHTML = '';
+    var chips = (o.horas || []).map(function(h){ return botaoHora(h, o.aoHora); }).concat((o.dias || []).map(function(x){ return botaoDia(x, o.aoEscolher); }));
+    if (chips.length){
+      var g = document.createElement('div');
+      g.className = 'escolhas';
+      chips.forEach(function(c){ g.appendChild(c); });
+      cx.appendChild(g);
+    }
+    (o.botoes || []).forEach(function(b){ cx.appendChild(botao(b)); });
+  }
+  /* explicação com a saída logo abaixo; o = null esconde. focar: veio de um toque, então o leitor de tela lê e a tela mostra */
+  function painel(id, o){
+    var el = $(id);
+    if (!o){ if (!el.hidden){ el.hidden = true; el.innerHTML = ''; } return; }
+    el.classList.toggle('painel--aviso', !!o.aviso);
+    el.innerHTML = '<h2 id="' + id + 'T"></h2><p id="' + id + 'X"></p><div class="saidas"></div>';
+    el.children[0].textContent = o.titulo;
+    el.children[1].innerHTML = o.texto;
+    porSaidas(el.children[2], o);
+    el.setAttribute('role', 'group'); el.setAttribute('aria-labelledby', id + 'T'); el.setAttribute('aria-describedby', id + 'X');
+    el.hidden = false;
+    if (!o.focar) return;
+    PX.focar(el);
+    var r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight - 110)
+      el.scrollIntoView({ block:'center', behavior:window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /* ---- mensagens para a equipe: o que a pessoa já escolheu, sem falar em pagamento ---- */
+  function grupoTexto(){
+    var l = [], pl = function(n, um, varios){ if (n) l.push(n + ' ' + (n > 1 ? varios : um)); };
+    if (avulso()) return st.adultos + (st.adultos > 1 ? ' jogadores' : ' jogador');
+    pl(st.adultos, 'adulto', 'adultos'); pl(st.bari, 'bariátrico', 'bariátricos'); pl(st.c35, 'criança de 3 a 5 anos', 'crianças de 3 a 5 anos');
+    pl(st.c68, 'criança de 6 a 8 anos', 'crianças de 6 a 8 anos'); pl(st.bebes, 'criança de até 2 anos', 'crianças de até 2 anos');
+    return pessoas() + ' (' + l.join(', ') + ')';
+  }
+  function zapAu(assunto){
+    var L = [{ grupo:'Olá. Quero reservar para um grupo grande no Santo Strike.', semvaga:'Olá. Quero reservar no Santo Strike e o site está sem vaga.',
+               agenda:'Olá. Quero reservar no Santo Strike e o site não abriu a agenda.' }[assunto], ''];
+    if (comRodizio()) L.push('Rodízio: ' + RODIZIO[st.piso].replace('Rodízio ', ''));
+    else L.push('Boliche, sem rodízio');
+    if (st.data) L.push('Dia: ' + DIAS_LONGO[st.data.getDay()] + ', ' + diaMes(st.data));
+    if (st.tipo === 'pista') L.push('Pista: ' + st.pistas + (st.pistas > 1 ? ' pistas' : ' pista') + (st.hora ? ' às ' + fmtHora(st.hora) : '') + ', por ' + st.horas + (st.horas > 1 ? ' horas' : ' hora'));
+    if (au.viuGrupo) L.push('Pessoas: ' + grupoTexto());
+    if (au.viuGrupo && st.aniv.on && comRodizio()) L.push('Tem aniversariante no grupo');
+    if ($('nome').value.trim()) L.push('Nome: ' + nomeBonito($('nome').value));
+    return linkWhatsApp(((window.SantoHoje && SantoHoje.prefixoTeste) || '') + L.join('\n'));
+  }
+
+  /* ---- o mesmo motivo com as mesmas palavras no calendário, em "Quem vai" e na tela do Pix ----
+     x = { motivo, livres, hora, dias, horas }. noPix: a pessoa tocou em pagar e a vaga acabou naquele instante */
+  function explicar(x, noPix){
+    var m = x.motivo, n = pedidoVaga(true).pessoas, dados = VG.estado().dados || {};
+    var o = { titulo:'', texto:'', dias:x.dias || [], horas:[], botoes:[] };
+    var zap = { texto:'Falar no WhatsApp', href:zapAu('semvaga') };
+    var nada = noPix ? ' <b>Nada foi cobrado.</b>' : '';
+    if (m === 'grupo_grande'){
+      var max = x.livres || VG.limite(isoDe(st.data)), deHoje = !!st.data && ehHoje(st.data) && max < dados.grupoMax;
+      o.dias = [];
+      o.titulo = deHoje ? 'Para hoje, até ' + max + ' pessoas' : 'Grupo grande: fale com a equipe';
+      o.texto = deHoje ? 'Para um grupo maior, escolha outro dia ou fale com a equipe. Nada foi cobrado.'
+        : 'Acima de ' + max + ' pessoas, a casa precisa aprovar. Envie o pedido pelo WhatsApp. Você não paga nada agora.';
+      o.botoes = deHoje ? [{ texto:'Escolher outro dia', forte:true, aoTocar:function(){ ir(1); } }, { texto:'Falar no WhatsApp', href:zapAu('grupo') }]
+        : [{ texto:'Enviar pelo WhatsApp', forte:true, href:zapAu('grupo') }];
+      return o;
+    }
+    if (m === 'pista'){
+      var h = /^\d{1,2}(:\d\d)?$/.test(x.hora) ? String(x.hora) : st.hora; if (h.indexOf(':') < 0) h += ':00';
+      o.horas = x.horas || [];
+      if (o.horas.length) o.dias = [];
+      o.titulo = 'Pistas ocupadas nesse horário';
+      o.texto = 'Às ' + fmtHora(h) + ' não há pista livre para o seu pedido.' + nada + (o.horas.length ? ' Escolha outro horário.' : o.dias.length ? ' Escolha outro dia.' : '');
+    } else if (m === 'kit'){
+      o.dias = [];
+      o.titulo = 'O Kit Festa acabou de ser reservado';
+      o.texto = '<b>Nada foi cobrado.</b> Você pode seguir sem ele ou trocar o dia.';
+      return o;
+    } else if (m === 'nao_cabe'){
+      o.titulo = 'Não há lugar para todos';
+      o.texto = 'Nesse dia ' + (x.livres === 1 ? 'resta 1 lugar' : 'restam ' + x.livres + ' lugares') + ' e seu grupo tem ' + nPessoas(n) + '.' + nada +
+        (o.dias.length ? ' Escolha outro dia' + (noPix ? ': seus dados continuam preenchidos.' : '.') : '');
+    } else if (m === 'fechado' || m === 'dia_fechado' || m === 'fechado_rodizio'){
+      o.titulo = 'Fechado nesse dia';
+      o.texto = (m === 'fechado_rodizio' ? 'O ' + RODIZIO[st.piso] : 'A casa') + ' não recebe reservas nesse dia.' + nada + (o.dias.length ? ' Escolha outro dia.' : '');
+    } else if (m === 'encerrado' || m === 'hoje_encerrado'){
+      o.titulo = 'As reservas de hoje encerraram';
+      o.texto = 'Para hoje, o site aceita reservas até ' + fmtHora(dados.hojeAte || '15:30') + '.' + nada + (o.dias.length ? ' Escolha outro dia.' : '');
+      o.dias = o.dias.slice(0, 1);
+    } else if (noPix){
+      o.titulo = 'Acabou de lotar';
+      o.texto = 'Outra pessoa pegou a última vaga agora.' + nada + (o.dias.length ? ' Escolha outro dia: seus dados continuam preenchidos.' : '');
+    } else {
+      o.titulo = 'Esse dia lotou';
+      o.texto = o.dias.length > 1 ? 'Os próximos dias com vaga são: ' + juntar(o.dias.map(nomeDia)) + '. Toque em um deles.'
+        : o.dias.length ? 'O próximo dia com vaga é ' + nomeDia(o.dias[0]) + '. Toque nele.' : '';
+    }
+    /* nada para oferecer: a saída é a equipe */
+    if (!o.dias.length && !o.horas.length) { o.texto += (o.texto ? ' ' : '') + 'Não há outro dia com vaga no site agora. Fale com a equipe.'; o.botoes = [zap]; }
+    return o;
+  }
+  function foraDoAr(tentar){
+    return { titulo:'Não conseguimos ver a agenda', texto:'Confira sua internet e tente de novo. Nada foi cobrado.', aviso:true,
+      botoes:[{ texto:'Tentar de novo', forte:true, aoTocar:tentar }, { texto:'Falar no WhatsApp', href:zapAu('agenda') }] };
+  }
+  function tentarAgenda(b){
+    ocupar(b, 'Vendo a agenda...');
+    PX.anunciar('Vendo a agenda.');
+    VG.carregar(true).then(function(e){
+      if (e.situacao !== 'fora' || !b.isConnected) return;      /* mudou: agendaMudou() já redesenhou a página */
+      ocupar(b); pxRot(b, 'Tentar de novo');
+      PX.anunciar('Ainda não conseguimos ver a agenda.', true);
+    });
+  }
+
+  /* ---- os textos fixos da página, por modo ---- */
+  var TEXTOS_AUTO = {
+    destaqueOnde:'<b>Sua reserva é confirmada aqui mesmo.</b> Escolha o dia, pague no Pix e pronto. Não precisa mandar mensagem.',
+    avisoDecor:'A casa <b>não faz decoração</b>. O espaço para a sua <b>não está garantido</b> pela reserva. Depois de confirmar, pergunte à equipe pelo WhatsApp.',
+    subDados:'A casa usa estes dados para cuidar da sua reserva.',
+    avisoAcesso:'<b>Acessibilidade:</b> se alguém do grupo precisa, ' + LINK_ACESSO + ' antes de pagar.',
+    usoDados:'Seu nome, seu WhatsApp e a observação ficam com a casa só para cuidar desta reserva. Veja a ' +
+      '<a href="/politica-de-privacidade/" target="_blank" rel="noopener" style="color:var(--accent)">Política de Privacidade</a>.',
+    destaqueContrato:'<b>A vaga fica segurada por 30 minutos</b> quando você gera o Pix. Pagou, está reservado.',
+    regraConfirma:'<span><b>Confirmação:</b> a reserva é confirmada quando o Pix é aprovado e a vaga está garantida. Ao gerar o Pix, a vaga fica segurada por 30 minutos. ' +
+      'Sem pagamento, ela volta para venda.</span>'
+  };
+  function pintarModo(){
+    if (!VG) return;
+    var s = st.tipo === 'festa' ? 'desligada' : situacao();
+    if (s === au.pintado) return;
+    au.pintado = s;
+    var ids = Object.keys(TEXTOS_AUTO);
+    if (!au.antes) { au.antes = {}; ids.forEach(function(id){ au.antes[id] = $(id).innerHTML; }); }      /* o texto de sempre, para voltar */
+    ids.forEach(function(id){ $(id).innerHTML = (s === 'auto' ? TEXTOS_AUTO : au.antes)[id]; });
+    /* resposta rápida: o destaque nasce já com o texto certo. Se demorar, diz o que está fazendo */
+    var espera = document.documentElement.classList;
+    espera.toggle('agenda-espera', s === 'carregando');
+    clearTimeout(au.demora);
+    if (s === 'carregando') au.demora = setTimeout(function(){ $('destaqueOnde').innerHTML = 'Vendo os dias com vaga...'; espera.remove('agenda-espera'); }, 1200);
+    $('destaqueOnde').hidden = s === 'pausada' || s === 'fora';
+    $('avisoObs').hidden = s !== 'auto';
+    if (s === 'auto') $('obs').setAttribute('maxlength', '300'); else $('obs').removeAttribute('maxlength');
+    painel('painelOnde', s === 'fora' ? foraDoAr(tentarAgenda) : s !== 'pausada' ? null
+      : { titulo:'Reservas pelo site em pausa', texto:'No momento, a reserva é feita com a equipe pelo WhatsApp. O site não cobra nada agora.',
+          botoes:[{ texto:'Continuar e enviar pelo WhatsApp', forte:true, aoTocar:function(){ ir(vizinha(1)); } }] });
+  }
+  function rotuloAvancar(){ return st.tela !== 6 ? 'Continuar' : auto() ? 'Ir para o Pix' : 'Ir para o envio'; }
+  /* a lista ou o modo mudou (primeira resposta, volta para a aba, casa pausou o site) */
+  function agendaMudou(){
+    if (st.tipo === 'festa') return;
+    if (st.tela === 7){
+      /* no Pix, só importa se a casa pausou ou desligou antes de a pessoa pagar */
+      if (agendaManda()) return;
+      montarDias(); montarHoras(); montarExtras();
+      if (pixA.modo === 'au-antes' && !pixA.gerando) ir(7);
+      return;
+    }
+    montarDias(); montarHoras(); montarExtras(); atualizar();
+    if (!conf.ocupado) $('avancar').textContent = rotuloAvancar();
+  }
+
+  /* ---- passo 2: calendário ---- */
+  function calendarioLigado(liga){
+    $('meses').hidden = !liga;
+    document.querySelector('.dias-wrap').hidden = !liga;
+    document.querySelector('.setas').hidden = !liga;
+  }
+  function rolarDias(box, x){
+    box.style.scrollBehavior = 'auto'; box.scrollLeft = x; box.style.scrollBehavior = '';
+  }
+  function montarDiasAgenda(box, meses){
+    var s = situacao(), x0 = box.scrollLeft, a = document.activeElement;
+    var foco = box.contains(a) ? a.value || a.getAttribute('data-dia') || '' : '';
+    cardHoje = null; $('avisoHoje').hidden = true;
+    box.classList.add('dias--agenda');
+    box.innerHTML = ''; meses.innerHTML = '';
+    calendarioLigado(s !== 'fora');
+    if (s === 'fora') { painel('painelDia', foraDoAr(tentarAgenda)); return; }
+    if (s === 'carregando'){
+      painel('painelDia', null);
+      box.innerHTML = '<p class="dias-espera" role="status">Vendo os dias com vaga...</p>' + new Array(5).join('<span class="dia dia--vazio" aria-hidden="true"></span>');
+      return;
+    }
+    var mes = -1, algum = false;
+    VG.estado().dados.dias.forEach(function(x){
+      var d = dataDe(x.dia), v = vagaNoDia(x.dia), ehH = x.dia === VG.hoje(), el;
+      if (d.getMonth() !== mes){
+        mes = d.getMonth();
+        var sep = document.createElement('span');
+        sep.className = 'mes-sep'; sep.setAttribute('data-mes', mes); sep.textContent = MESES[mes];
+        box.appendChild(sep);
+        var bt = document.createElement('button');
+        bt.type = 'button'; bt.setAttribute('data-mes', mes); bt.textContent = MESES_LONGOS[mes];
+        meses.appendChild(bt);
+      }
+      var restam = v.livres === 1 ? 'Resta 1' : 'Restam ' + v.livres;
+      var cabeca = '<i>' + (ehH ? 'hoje' : DIAS_CURTO[d.getDay()]) + '</i><b>' + d.getDate() + '</b>';
+      if (v.ok){
+        algum = true;
+        el = document.createElement('label');
+        el.className = 'dia';
+        el.innerHTML = '<input type="radio" name="dia" value="' + x.dia + '">' + cabeca +
+          '<u>' + moeda(st.tipo === 'pista' ? precoPista(d, -1) : valorDia(d)).replace(/\s/g, '') + '</u>' + (v.livres != null ? '<em>' + restam + '</em>' : '');
+        el.firstChild.addEventListener('change', function(){
+          st.data = d; au.explicado = '';
+          painel('painelDia', null); marcarAqui('');
+          montarHoras(); montarExtras(); atualizar();
+        });
+      } else {
+        var rot = v.motivo === 'nao_cabe' ? restam : v.motivo === 'encerrado' ? 'Encerrado' : v.motivo.indexOf('fechado') === 0 ? 'Fechado' : 'Lotado';
+        el = document.createElement('button');
+        el.type = 'button'; el.className = 'dia dia--fora'; el.setAttribute('data-dia', x.dia);
+        el.innerHTML = cabeca + '<em>' + rot + '</em>';
+        el.setAttribute('aria-label', maiusc(nomeDia(x.dia)) + ': ' + rot.toLowerCase() + (v.motivo === 'nao_cabe' ? ' lugares, menos que o seu grupo' : '') + '. Ver outros dias.');
+      }
+      box.appendChild(el);
+    });
+    rolarDias(box, x0);
+    marcarMes();
+    /* o dia escolhido continua marcado. Se acabou de lotar, sai e a tela explica (adiante, quem confere é o servidor) */
+    var escolhido = st.data ? isoDe(st.data) : '', i = escolhido && box.querySelector('input[value="' + escolhido + '"]');
+    if (i) i.checked = true;
+    else if (escolhido && st.tela <= 1) { st.data = null; au.explicado = st.tela === 1 ? escolhido : ''; }
+    if (!algum) painel('painelDia', { titulo:'Sem vaga no site', texto:'Não há vaga no site para os próximos dias. Fale com a equipe. Nada foi cobrado.',
+      botoes:[{ texto:'Falar no WhatsApp', forte:true, href:zapAu('semvaga') }] });
+    else if (au.explicado) explicarDia(au.explicado, false);
+    else painel('painelDia', null);
+    var f = foco && box.querySelector('input[value="' + foco + '"],button[data-dia="' + foco + '"]');
+    if (f) f.focus({ preventScroll:true });
+  }
+  function marcarAqui(iso){
+    [].forEach.call($('dias').querySelectorAll('.dia--fora'), function(b){ b.classList.toggle('dia--aqui', b.getAttribute('data-dia') === iso); });
+  }
+  /* tocou num dia sem vaga: diz por quê e oferece os próximos */
+  function explicarDia(iso, tocou){
+    var x = vagaNoDia(iso);
+    if (x.ok) { au.explicado = ''; painel('painelDia', null); return; }
+    au.explicado = iso;
+    marcarAqui(iso);
+    var o = explicar({ motivo:x.motivo === 'pista' ? 'lotado' : x.motivo, livres:x.livres, dias:VG.proximos(pedidoVaga(), iso, 3) });
+    o.aoEscolher = marcarDia; o.focar = tocou;
+    painel('painelDia', o);
+  }
+  /* tocou numa sugestão: marca o dia na faixa, como se a pessoa tivesse tocado nele */
+  function marcarDia(iso){
+    var box = $('dias'), i = box.querySelector('input[value="' + iso + '"]');
+    if (!i) return;
+    i.checked = true;
+    i.dispatchEvent(new Event('change', { bubbles:true }));
+    box.scrollLeft = i.parentNode.offsetLeft - box.offsetLeft - 60;
+    i.focus({ preventScroll:true });
+  }
+  if (VG) $('dias').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-dia]');
+    if (b) explicarDia(b.getAttribute('data-dia'), true);
+  });
+
+  /* ---- passo 2: horas de pista ---- */
+  function botaoHoraFora(h){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'hora hora--fora'; b.setAttribute('data-hora', h);
+    b.innerHTML = h + ' <em>sem pista</em>';
+    b.setAttribute('aria-label', fmtHora(h) + ': sem pista livre. Ver outros horários.');
+    b.addEventListener('click', function(){ explicarHora(h, true); });
+    return b;
+  }
+  /* as duas horas livres mais perto da pedida */
+  function horasPerto(h){
+    var H = parseInt(h, 10);
+    return VG.horasLivres(VG.dia(isoDe(st.data)), pedidoVaga()).filter(function(x){ return x !== h; })
+      .sort(function(a, b){ return Math.abs(parseInt(a, 10) - H) - Math.abs(parseInt(b, 10) - H); }).slice(0, 2).sort();
+  }
+  function explicarHora(h, tocou){
+    var o = explicar({ motivo:'pista', hora:h, horas:horasPerto(h), dias:VG.proximos(pedidoVaga(), isoDe(st.data), 3) });
+    o.focar = tocou; o.aoEscolher = marcarDia;
+    o.aoHora = function(x){
+      var i = $('horas').querySelector('input[value="' + x + '"]');
+      if (!i) return;
+      i.checked = true; i.dispatchEvent(new Event('change', { bubbles:true })); i.focus({ preventScroll:true });
+    };
+    painel('painelHora', o);
+  }
+
+  /* ---- passo 3: antes de pedir os dados, o servidor diz se o grupo cabe ---- */
+  function soltarConferencia(){
+    conf.vez++;
+    painel('painelGrupo', null);
+    if (!conf.ocupado) return;
+    conf.ocupado = false;
+    $('avancar').removeAttribute('aria-disabled'); $('avancar').textContent = rotuloAvancar();
+  }
+  function conferirGrupo(){
+    soltarConferencia();
+    au.viuGrupo = true;
+    if (pxMesmoPix()) { ir(vizinha(1)); return; }      /* a vaga deste pedido já está segurada por este aparelho */
+    var vez = conf.vez, antigo = pixA.rec, b = $('avancar');
+    conf.ocupado = true;
+    b.setAttribute('aria-disabled', 'true'); b.textContent = 'Conferindo a vaga...';
+    PX.anunciar('Conferindo a vaga.');
+    /* mudou a reserva com um Pix gerado: a vaga antiga volta antes, senão ela contaria contra a própria pessoa */
+    auLargar().then(function(res){
+      if (res.pago) { soltarConferencia(); auAntigoPago(antigo, res.pago, false); return null; }
+      return VG.conferir(pxPedido());
+    }).then(function(r){
+      if (!r || vez !== conf.vez) return;
+      if (r.ok && (r.auto === false || r.cabe)) { soltarConferencia(); ir(vizinha(1)); return; }
+      /* a lista daqui ficou velha: renova. O Kit Festa se resolve no passo dele; a pista precisa das horas novas */
+      var lista = r.ok ? VG.carregar(true) : null;
+      if (r.ok && (r.motivo === 'kit' || r.motivo === 'pista')) {
+        lista.then(function(){ if (vez !== conf.vez) return; soltarConferencia(); if (r.motivo === 'kit') ir(vizinha(1)); else naoCabe(r); });
+        return;
+      }
+      soltarConferencia();
+      naoCabe(r);
+    });
+  }
+  /* troca o dia mantendo o resto. false = a hora da pista não serve no dia novo, e a pessoa já está no calendário */
+  function trocarDia(iso){
+    var h = st.hora;
+    st.data = dataDe(iso);
+    montarHoras(); montarExtras();
+    if (!st.hora) { ir(1); explicarHora(h, true); return false; }
+    atualizar();
+    return true;
+  }
+  function naoCabe(r){
+    var o = r.ok ? explicar({ motivo:r.motivo, livres:r.livres, hora:r.hora, dias:r.outrosDias, horas:r.motivo === 'pista' ? horasPerto(st.hora) : [] })
+                 : foraDoAr(conferirGrupo);
+    o.focar = true;
+    o.aoEscolher = function(iso){
+      if (trocarDia(iso)) painel('painelGrupo', { titulo:'Dia trocado para ' + nomeDia(iso), texto:'Os valores desta tela já são os do novo dia. Toque em Continuar.', focar:true });
+    };
+    o.aoHora = function(h){
+      st.hora = h; montarHoras(); atualizar();
+      painel('painelGrupo', { titulo:'Horário trocado para ' + fmtHora(h), texto:'Toque em Continuar.', focar:true });
+    };
+    painel('painelGrupo', o);
+  }
+
+  /* ---- passo 4: um Kit Festa por noite em cada rodízio ---- */
+  function pintarKit(){
+    if (!VG) return;
+    painel('painelKit', !kitReservado() ? null : { titulo:'Kit Festa desta noite já foi reservado',
+      texto:'Há só um Kit Festa por noite em cada rodízio. Sua reserva pode seguir sem ele, ou você pode escolher outro dia.',
+      botoes:[{ texto:'Seguir sem o Kit Festa', forte:true, aoTocar:function(){ st.extras.kit = 0; ir(vizinha(1)); } },
+              { texto:'Trocar o dia', aoTocar:diasComKit }] });
+  }
+  /* volta ao calendário já dizendo em que dias o kit está livre */
+  function diasComKit(){
+    var p = pedidoVaga(), iso = st.data ? isoDe(st.data) : null;
+    p.kit = true;
+    ir(1);
+    var l = VG.proximos(p, iso, 3);
+    painel('painelDia', { titulo:l.length ? 'Dias com o Kit Festa livre' : 'Kit Festa sem data livre',
+      texto:l.length ? juntar(l.map(nomeDia)).replace(/^./, function(c){ return c.toUpperCase(); }) + '. Toque em um deles ou escolha outro dia na lista.'
+                     : 'O Kit Festa já foi reservado em todas as noites com vaga. Sua reserva pode seguir sem ele.',
+      dias:l, aoEscolher:marcarDia, focar:true });
+  }
+
+  /* ---- entrou ou saiu de um passo ---- */
+  function auSaiu(n){
+    if (!VG) return;
+    soltarConferencia();
+    clearTimeout(au.timer);
+    if (st.tela === 2 && n > 2) au.viuGrupo = true;
+    if (n !== 6) painel('painelContrato', null);
+    if (n !== 1) au.explicado = '';
+    VG.acompanhar(n === 1 ? 'calendario' : n === 7 ? null : 'passos');
+  }
+  function auChegou(n){
+    if (n === 1) { montarDias(); montarHoras(); }
+    if (n === 3) montarExtras();
+    if (n !== 7) VG.carregar();      /* só chama o servidor se a lista tem mais de 60 s */
+  }
+
+  /* ---- passo 8: pagar aqui e sair com a reserva confirmada ----
+     O registro do aparelho (CHAVE_PIX) é o mesmo da fase 2, com auto:true e:
+       corpo       o que vai ao servidor, com a `tentativa`: gravado ANTES de chamar, para a página recarregada
+                   não segurar uma segunda vaga
+       envioEm     quando esta tentativa saiu daqui; ate = hora do prazo dita pelo servidor ("19h42")
+       reserva     { estado, codigo, comprovante } como o servidor devolveu
+       frase       dia, hora e pessoas, em palavras; msgAuto = a mensagem opcional do WhatsApp */
+  function auDetalhes(){
+    return { ocasiao:$('ocasiao').value, obs:$('obs').value.trim().slice(0, 300), decor:!!st.decor && !avulso() };
+  }
+  /* aqui nome, WhatsApp e observação também contam: eles ficam guardados junto com a vaga */
+  function auSig(){ return JSON.stringify([pxPedido(), Math.round(total() * 100), nomeBonito($('nome').value), pxFone(), auDetalhes()]); }
+  function auFrase(iso, hora, pista, n){
+    return maiusc(DIAS_LONGO[dataDe(iso).getDay()]) + ', ' + diaMes(dataDe(iso)) + ', às ' + fmtHora(hora) + (pista ? ', com pista às ' + fmtHora(pista) : '') + '. ' + nPessoas(n) + '.';
+  }
+  function auRegistro(){
+    var r = pxRegistro(), rod = comRodizio();
+    r.auto = true; r.sig = auSig(); r.envioEm = 0; r.reserva = null; r.ate = '';
+    r.corpo.pedido.detalhes = auDetalhes();
+    r.decor = r.corpo.pedido.detalhes.decor; r.bolo = st.extras.bolo || 0;
+    r.frase = auFrase(isoDe(st.data), rod ? HORA_RODIZIO : st.hora, rod && st.tipo === 'pista' ? st.hora : '', avulso() ? st.adultos : pessoas());
+    r.msgAuto = mensagemWhatsApp(true, true);
+    return r;
+  }
+  function auSalvar(){ if (pixA.rec) PX.guardar(CHAVE_PIX, pixA.rec); }
+  function auLargarRegistro(){ PX.apagar(CHAVE_PIX); pixA.rec = null; pixA.tentativa = null; }
+  /* a parte da resposta que fala da vaga. O link só vale se for do próprio site */
+  function auReserva(v){
+    var r = pixA.rec, l = v && String(v.comprovante || '');
+    r.reserva = v ? { estado:v.estado, codigo:v.codigo || r.codigo, comprovante:/^\/reserva\/comprovante\/\?/.test(l) ? l : '' } : null;
+    if (r.reserva) auCodigo(r, r.reserva.codigo);
+    if (r.reserva && r.reserva.estado === 'conferindo') r.conferindoDesde = r.conferindoDesde || Date.now();
+    auSalvar();
+  }
+  /* o código de verdade é o do servidor: entra no lugar do provisório, também nas mensagens guardadas */
+  function auCodigo(r, cod){
+    if (!cod || cod === r.codigo) return;
+    ['msgHoje','msgPaga'].forEach(function(k){ r[k] = r[k].split(r.codigo).join(cod); });
+    r.codigo = cod; $('codigoRes').textContent = cod;
+  }
+  function auPix(x, r){
+    return { id:x.id, token:x.token, valor:x.valor, copiaECola:x.copiaECola, qrImagem:x.qrImagem || null, expiraEm:x.expiraEm, modo:x.modo, vence:r.envioEm + VALE_PIX };
+  }
+  function auLink(){ var v = pixA.rec && pixA.rec.reserva; return v && v.comprovante ? location.origin + v.comprovante : ''; }
+  function auMsg(){ return pxMsgPaga(pixA.rec.msgAuto).split(MARCA_COD).join(pixA.rec.codigo).split(MARCA_LINK).join(auLink()); }
+  /* WhatsApp da equipe a partir da tela 8, sempre com o código e o que já se sabe do pagamento */
+  function auZapEquipe(assunto){
+    var r = pixA.rec, x = r.resultado, c = r.codigo, L = [{
+      pix:'Olá. Gerei o Pix da reserva ' + c + ' no site e quero falar com a equipe.',
+      semvaga:'Olá. Paguei o Pix da reserva ' + c + ' e o site avisou que o dia fechou. Quero trocar a data ou receber o dinheiro de volta.',
+      conferindo:'Olá. Paguei o Pix da reserva ' + c + ' e o site ainda está conferindo a vaga.',
+      cancelada:'Olá. Quero falar sobre a reserva ' + c + ', que aparece cancelada no site.',
+      nao_apareceu:'Olá. Paguei o Pix da reserva ' + c + ' e o site não mostrou o pagamento.',
+      devolvido:'Olá. O Pix da reserva ' + c + ' foi devolvido e quero ajuda para pagar.',
+      limite:'Olá. O site avisou que já tenho reservas esperando o Pix e quero ajuda para reservar.' }[assunto]];
+    L.push('Reserva: ' + r.frase);
+    if (x) L.push('Valor pago: ' + moeda(Number(x.valor)), 'Número do pagamento: ' + x.numero);
+    else if (r.pix) L.push('Valor: ' + moeda(Number(r.pix.valor)), 'Pix gerado às ' + PX.horaDe(new Date(r.criadoEm).toISOString()));
+    if (assunto === 'nao_apareceu') L.push('Envio a foto do comprovante do banco aqui.');
+    L.push('Nome: ' + r.nome);
+    return linkWhatsApp(((window.SantoHoje && SantoHoje.prefixoTeste) || '') + L.join('\n'));
+  }
+
+  /* um desenho só para todos os estados: selo, título, texto e botões.
+     px marca o estado no .ok (o CSS usa); codigo só aparece depois de pago; pago ajusta o resumo e o rodapé */
+  function auTela(o){
+    pxParar(); pxEsconder();
+    clearTimeout(au.timer);
+    pixA.modo = o.modo;
+    if (o.px) $('pixA').parentNode.setAttribute('data-px', o.px);
+    pxSelo(o.selo);
+    $('tituloOk').textContent = o.titulo; au.titulo = true;
+    $('codigoRot').hidden = $('codigoRes').hidden = !o.codigo;
+    if (o.codigo) $('codigoRes').textContent = o.codigo;
+    if (o.modoPix) $('pixTeste').innerHTML = PX.faixaTeste(o.modoPix, true);
+    ['avisoConfirma','passosPix','textoOk','enviarWpp','pixLibera','pcAjuda'].forEach(function(id){ $(id).hidden = true; });
+    $('resumoOk').hidden = !!o.semResumo;
+    $('noDiaOk').hidden = !!(o.semResumo || o.semNoDia);
+    $('auTxt').innerHTML = o.texto;
+    porSaidas($('auSaidas'), o);
+    $('au').hidden = false;
+    if (o.nota) { $('pixMudou').textContent = o.nota; $('pixMudou').hidden = false; }
+    if (o.pago){
+      pxResumoPago(o.pago.valor);
+      $('voltar').hidden = true;                       /* depois de pagar, mudar algo é com a equipe */
+      $('pixRetoma').hidden = true; $('pixOutraBox').hidden = false;
+    } else if (pixA.retomada) pxRetomadaLinks();
+    window.scrollTo(0, 0);
+    PX.focar($('tituloOk'));
+    if (o.falar) PX.anunciar((o.nota ? o.nota + ' ' : '') + o.titulo + '. ' + (o.codigo ? 'Código ' + o.codigo + '. ' : '') + $('auTxt').textContent, !!o.alerta);
+  }
+
+  /* (a) o Pix só nasce, e a vaga só é segurada, no toque em Pagar */
+  function auAntes(){
+    var nota = '';
+    if (pixA.mudou) nota = pixA.mudou === 'cancelado' ? 'Você mudou a reserva, então o Pix anterior foi cancelado. Pague só o novo.'
+      : 'Você mudou a reserva. Não pague o Pix anterior. Se você já pagou, não pague de novo: fale com a equipe.';
+    pixA.mudou = false;
+    auTela({ modo:'au-antes', px:'antes', selo:'relogio', titulo:'Falta pagar o Pix', nota:nota, falar:!!nota,
+      texto:'Sua reserva ainda não está garantida. Ao tocar no botão, seguramos sua vaga por 30 minutos.',
+      botoes:[{ id:'auPagar', texto:'Pagar ' + totalTexto() + ' no Pix', forte:true, aoTocar:function(b){ auCriar(b); } }] });
+  }
+  function auEntrar(){
+    var r = pixA.rec, vez = pixA.vez;
+    if (!r) { auAntes(); return; }
+    if (r.auto && r.sig === auSig()){                  /* nada mudou: o mesmo Pix, a mesma vaga */
+      if (r.resultado) auPago(false);
+      else if (r.pix) pxMostrarPix(false);
+      else auAntes();                                  /* a resposta se perdeu: o botão repete a mesma tentativa */
+      return;
+    }
+    /* a reserva mudou com um Pix gerado: devolve a vaga antiga antes de oferecer outra */
+    auAntes();
+    pixA.gerando = true; ocupar($('auPagar'), 'Conferindo o Pix anterior...');
+    auLargar().then(function(res){
+      pixA.gerando = false;
+      if (vez !== pixA.vez || st.tela !== 7) return;
+      if (res.pago) auAntigoPago(r, res.pago, false); else auAntes();
+    });
+  }
+  /* larga o Pix deste aparelho e devolve a vaga (RA-11). { pago } se ele já tinha sido pago.
+     Com a resposta do pix-criar perdida, repete a mesma tentativa só para saber qual Pix cancelar */
+  function auLargar(){
+    var r = pixA.rec;
+    if (!r || r.resultado || !(r.pix || r.envioEm)) return Promise.resolve({});
+    return (r.pix ? Promise.resolve(null) : PX.criar(r.corpo)).then(function(x){
+      if (x && PX.jaPago(x)) return { pago:auPagoDe(x, r) };
+      if (x && x.ok && x.id) r.pix = auPix(x, r);
+      return pxDescartar(r);
+    }).then(function(res){
+      pixA.descartado = null;
+      if (res.pago) return res;
+      au.largado = res.cancelado || !r.pix ? null : r;   /* sem resposta: confere de novo antes de gerar o próximo */
+      pixA.mudou = res.cancelado ? 'cancelado' : r.pix ? 'incerto' : false;
+      if (pixA.rec === r) auLargarRegistro();
+      return res;
+    });
+  }
+  /* a casa pausou ou a pessoa virou festa: o Pix antigo sai de cena sem segurar a tela */
+  function auLargarSozinho(vez){
+    var velho = pixA.rec;
+    auLargar().then(function(res){ if (res.pago && vez === pixA.vez) auAntigoPago(velho, res.pago, false); });
+  }
+  function auPagoDe(x, r){
+    return { numero:String(x.numero == null ? '' : x.numero), valor:x.valor != null ? Number(x.valor) : r.total, modo:x.modo || (r.pix && r.pix.modo) || 'mp', reserva:x.reserva || null };
+  }
+
+  function auCriar(b, outra){
+    if (pixA.gerando) return;
+    /* a mesma reserva sem Pix ainda: repete a tentativa guardada. "Gerar outro Pix" nasce com tentativa nova */
+    var r = pixA.rec, rec = !outra && r && r.auto && !r.pix && !r.resultado && r.sig === auSig() ? r : auRegistro();
+    var vez = pixA.vez, velho = au.largado;
+    pixA.gerando = true; au.largado = null;
+    if (b) { ocupar(b, 'Gerando o Pix...'); PX.anunciar('Gerando o Pix.'); }
+    (velho ? pxDescartar(velho) : Promise.resolve({})).then(function(res){
+      pixA.descartado = null;
+      if (res.pago) { pixA.gerando = false; auAntigoPago(velho, res.pago, false); return null; }
+      return PX.criarGuardando(rec.corpo, function(corpo){
+        if (rec.enviada !== corpo.tentativa) { rec.enviada = corpo.tentativa; rec.envioEm = Date.now(); }
+        pixA.rec = rec; auSalvar();
+      });
+    }).then(function(x){
+      if (!x) return;
+      pixA.gerando = false;
+      if (vez !== pixA.vez || st.tela !== 7) return;
+      if (x.ok && x.id && x.token) { auChegou8(rec, x); return; }
+      if (PX.jaPago(x)) { auAntigoPago(rec, auPagoDe(x, rec), true); return; }
+      auNaoGerou(rec, x);
+    });
+  }
+  function auChegou8(rec, x){
+    if (PX.centavos(x.valor) !== PX.centavos(rec.total)) { PX.cancelar(x.id, x.token); auValor(x.valor); return; }
+    rec.criadoEm = Date.now(); rec.pix = auPix(x, rec);
+    auCodigo(rec, x.codigo);
+    if (x.reserva) { rec.ate = PX.horaDe(x.reserva.ate || x.expiraEm); auReserva(x.reserva); }
+    /* a casa desligou a reserva automática no meio do caminho: este Pix segue o fluxo da equipe */
+    else { rec.auto = false; rec.sig = pxSig(); auSalvar(); }
+    pxMostrarPix(false);
+  }
+  /* não nasceu Pix: diz por quê, sempre com "nada foi cobrado" */
+  function auNaoGerou(rec, x){
+    var e = x.erro;
+    if (e === 'sem_vaga') { auSemVaga(x); return; }
+    if (e === 'pausada') { auLargarRegistro(); VG.aplicar({ ok:true, auto:false, motivo:'pausada' }); if (st.tela === 7 && pixA.modo !== 'hoje') ir(7); return; }
+    if (e === 'valor_diferente') { auValor(x.valorServidor); return; }
+    var cheio = e === 'muitas_reservas', calma = e === 'muitas_tentativas';
+    auTela({ modo:'au-antes', selo:'aviso', falar:true, alerta:true,
+      titulo:cheio ? 'Você já tem 2 reservas esperando o Pix' : calma ? 'Muitos pedidos em pouco tempo' : 'Não conseguimos gerar o Pix agora',
+      texto:cheio ? '<b>Nada foi cobrado agora.</b> Este WhatsApp já segura 2 vagas sem pagamento. Pague uma delas ou espere 30 minutos: sem pagamento, elas voltam para venda.'
+        : calma ? '<b>Nada foi cobrado.</b> Espere alguns minutos e tente de novo.'
+        : '<b>Nada foi cobrado.</b> Confira sua internet e tente de novo. Se preferir, envie o pedido para a equipe pelo WhatsApp.',
+      botoes:[{ id:'auPagar', texto:'Tentar de novo', forte:true, aoTocar:function(b){ auCriar(b); } },
+              { texto:'Falar no WhatsApp', href:cheio ? auZapEquipe('limite') : linkWhatsApp(rec.msgHoje) }] });
+  }
+  function auValor(v){
+    auLargarRegistro();
+    VG.carregar(true);
+    auTela({ modo:'au-valor', selo:'aviso', titulo:'O valor mudou', falar:true, alerta:true, semResumo:true,
+      texto:'<b>Nada foi cobrado.</b> O valor da sua reserva foi atualizado' + (v != null && !isNaN(Number(v)) ? ' e agora é <b>' + moeda(Number(v)) + '</b>' : '') + '. Confira a reserva antes de pagar.',
+      botoes:[{ texto:'Conferir a reserva', forte:true, aoTocar:function(){ ir(6); } }, { texto:'Falar no WhatsApp', href:linkWhatsApp(mensagemWhatsApp()) }] });
+  }
+  /* (c) e (c2): a última vaga saiu entre a escolha e o toque em Pagar */
+  function auSemVaga(x){
+    auLargarRegistro();
+    var vez = pixA.vez, lista = VG.carregar(true);
+    function desenhar(){
+      if (vez !== pixA.vez || st.tela !== 7) return;
+      var o = explicar({ motivo:x.motivo, livres:x.livres, hora:x.hora, dias:x.outrosDias, horas:x.motivo === 'pista' ? horasPerto(st.hora) : [] }, true);
+      if (x.motivo === 'kit') o.botoes = [
+        { texto:'Seguir sem o Kit Festa', forte:true, aoTocar:function(){ st.extras.kit = 0; montarExtras(); ir(7); } }, { texto:'Trocar o dia', aoTocar:diasComKit }];
+      o.modo = 'au-semvaga'; o.selo = 'aviso'; o.falar = o.alerta = o.semResumo = true;      /* o resumo era do pedido que não coube */
+      o.aoEscolher = function(iso){ if (trocarDia(iso)) auVoltarAoResumo('Dia trocado para ' + nomeDia(iso)); };
+      o.aoHora = function(h){ st.hora = h; montarHoras(); auVoltarAoResumo('Horário trocado para ' + fmtHora(h)); };
+      auTela(o);
+    }
+    /* o horário livre mais perto sai da lista nova; os dias já vieram na resposta */
+    if (x.motivo === 'pista') lista.then(desenhar); else desenhar();
+  }
+  /* o valor e a tolerância mudam com o dia: a pessoa revê o resumo antes de pagar */
+  function auVoltarAoResumo(titulo){
+    ir(6);
+    painel('painelContrato', { titulo:titulo, texto:'Seus dados continuam preenchidos. Confira o resumo e o valor e toque em Ir para o Pix.', focar:true });
+  }
+
+  /* (b) e (g): o bloco do Pix, com os textos da reserva automática */
+  function auMostrarPix(retomada){
+    var r = pixA.rec, titulo = 'Vaga segurada até ' + r.ate;
+    au.titulo = true;
+    ['codigoRes','enviarWpp','pixLibera'].forEach(function(id){ $(id).hidden = true; });
+    var falar = { texto:'Já paguei, falar no WhatsApp', href:function(){ return pxZapEquipe('nao_apareceu'); } };
+    pixA.ctrl = PX.montar($('pixArea'), {
+      pix:r.pix, tituloEl:$('tituloOk'), retomada:!!retomada, valorEsperado:r.total, ate:r.ate, expiraLocal:r.pix.vence, semContagem:true,
+      textos:{
+        titulos:{ pix:titulo, aguardando:titulo, expirado:'O prazo do Pix acabou', semResposta:'Não conseguimos conferir o pagamento' },
+        abertura:(NO_CELULAR ? 'Copie o código e pague no app do seu banco. Depois volte para esta página. Ela avisa quando o pagamento chegar.'
+                             : 'Leia o QR Code com o app do seu banco. Esta página avisa quando o pagamento chegar.'),
+        verificar:'Já paguei',
+        semRede:{ titulo:'Não conseguimos conferir o pagamento', texto:'Se você já pagou, não pague de novo. Tente outra vez ou fale com a equipe.' },
+        fim:{
+          expirado:{ texto:'Não recebemos o pagamento e a vaga voltou para venda. Não pague o código antigo. Se você já pagou, fale com a equipe.',
+            alerta:'O prazo do Pix acabou. A vaga voltou para venda.', outro:'Gerar outro Pix', saida:falar,
+            textoSemResposta:'Se você já pagou, não pague de novo. Tente outra vez ou fale com a equipe.', alertaSemResposta:'Não conseguimos conferir o pagamento.' },
+          recusado:{ texto:'O pagamento não passou e a vaga voltou para venda. Nenhum valor ficou com a casa. Você pode gerar outro Pix ou falar com a equipe.', outro:'Gerar outro Pix' },
+          estornado:{ texto:'O valor voltou para você e esta reserva não vale mais. Para reservar de novo, gere outro Pix ou fale com a equipe.', outro:'Gerar outro Pix' }
+        }
+      },
+      saida:{ texto:'Falar com a equipe no WhatsApp', href:function(){ return auZapEquipe('pix'); } },
+      zap:pxZapEquipe, cancelar:pxCancelar(r),
+      aoAprovar:auAprovado,
+      /* valor diferente: se a casa confirmou mesmo assim, vale a resposta dela */
+      aoValorDiferente:function(s){ if (s.reserva && s.reserva.estado === 'confirmada') auAprovado(s); else pxValorPago(s); },
+      aoGerarOutro:function(){ if (agendaManda()) auCriar(null, true); else { auLargarRegistro(); ir(7); } },
+      aoFalhar:function(){
+        auTela({ modo:'au-falhou', selo:'aviso', titulo:'Não conseguimos conferir o pagamento', falar:true, alerta:true, texto:'Se você já pagou, não pague de novo: fale com a equipe.',
+          botoes:[{ texto:'Falar no WhatsApp', forte:true, href:pxZapEquipe('nao_apareceu') }] });
+        $('pixOutraBox').hidden = false;
+      }
+    });
+  }
+
+  /* ---- pago: quem diz se a vaga é da pessoa é o servidor ---- */
+  function auAprovado(s){
+    if (!pixA.rec) return;
+    pxResultado(s, false);
+    auReserva(s.reserva);
+    auPago(true);
+  }
+  function auPago(novo){
+    var r = pixA.rec, v = r.reserva;
+    if (!v) { pixA.retomada = true; pxAprovadoTela(novo); return; }      /* sem agenda no servidor: "Pix recebido", com a equipe */
+    if (v.estado === 'confirmada') auConfirmada();
+    else if (v.estado === 'sem_vaga') auPagoSemVaga();
+    else if (v.estado === 'cancelada' || v.estado === 'liberada') auCancelada();
+    else auConferindo();
+  }
+  function auConfirmada(){
+    var r = pixA.rec, link = auLink();
+    auTela({ modo:'aprovado', px:'confirmada', selo:'ok', titulo:r.remarcada ? 'Reserva remarcada' : 'Reserva confirmada', codigo:r.codigo,
+      modoPix:r.resultado.modo, pago:r.resultado, semResumo:!!r.remarcada, falar:true,
+      nota:r.jaPaga ? 'O Pix que você gerou antes de mudar a reserva já tinha sido pago. Vale a reserva abaixo. Para mudar algo, fale com a equipe.' : '',
+      texto:'<p><b>' + pxEsc(r.frase) + '</b></p><p>' + (r.remarcada ? 'O código continua o mesmo. ' : '') + 'Guarde o comprovante. Não precisa mandar mensagem.' +
+        (r.decor ? ' A decoração ainda depende da equipe: pergunte pelo WhatsApp.' : '') + '</p>',
+      botoes:!link ? [] : [
+        { id:'auAbrir', texto:'Abrir comprovante', forte:true, href:link, aqui:true, aoTocar:auGuardou },
+        { id:'auCopiar', texto:'Copiar link', aoTocar:function(b){ PX.copiarCom(b, link, 'Link copiado').then(function(ok){ if (ok) auGuardou(); }); } }] });
+    $('auZapLink').href = linkWhatsApp(auMsg());
+    $('auZap').hidden = false; $('pixDepois').hidden = false;
+  }
+  /* abriu ou copiou o comprovante: "Começar outra reserva" não precisa mais avisar */
+  function auGuardou(){ if (pixA.rec) { pixA.rec.enviado = true; auSalvar(); } }
+  function auPagoSemVaga(){
+    var r = pixA.rec;
+    auTela({ modo:'aprovado', px:'semvaga', selo:'aviso', titulo:'Recebemos seu Pix, mas o dia fechou', codigo:r.codigo, modoPix:r.resultado.modo, pago:r.resultado, semNoDia:true, falar:true, alerta:true,
+      texto:'Sua reserva <b>não</b> está confirmada nesse dia. A equipe vai chamar você no WhatsApp para trocar a data ou devolver o dinheiro. Não pague de novo.',
+      botoes:[{ texto:'Falar no WhatsApp', forte:true, href:auZapEquipe('semvaga'), aoTocar:auGuardou }] });
+  }
+  function auCancelada(){
+    var r = pixA.rec;
+    auTela({ modo:'aprovado', px:'cancelada', selo:'aviso', titulo:'Reserva cancelada', codigo:r.codigo, modoPix:r.resultado.modo, pago:r.resultado, semResumo:true, falar:true, alerta:true,
+      texto:'Esta reserva não vale mais. Sobre devolução de dinheiro, fale com a casa.',
+      botoes:[{ texto:'Falar no WhatsApp', forte:true, href:auZapEquipe('cancelada'), aoTocar:auGuardou }] });
+  }
+  /* (f) pago, e a agenda ainda está conferindo: pergunta de novo sozinha; o WhatsApp aparece depois de 1 minuto */
+  function auConferindo(){
+    var r = pixA.rec, falta = 60000 - (Date.now() - (r.conferindoDesde || Date.now()));
+    auTela({ modo:'aprovado', px:'conferindo', selo:'relogio', titulo:'Pagamento recebido', codigo:r.codigo, modoPix:r.resultado.modo, pago:r.resultado, falar:true,
+      texto:'Estamos conferindo sua vaga. Isso leva alguns instantes. Não pague de novo.',
+      botoes:[{ id:'auAjuda', texto:'Falar no WhatsApp', href:auZapEquipe('conferindo'), escondido:falta > 0 }] });
+    if (falta > 0) au.timer = setTimeout(function(){
+      var b = $('auAjuda');
+      if (!b) return;
+      b.hidden = false; PX.anunciar('Se preferir, fale com a equipe no WhatsApp.');
+    }, falta);
+    pixA.ctrl = PX.vigiar(r.pix, function(s){
+      if (!s.ok || pixA.rec !== r) return;
+      if (s.status === 'estornado') { auReserva(s.reserva || { estado:'cancelada' }); auPago(true); return; }
+      if (s.status === 'aprovado' && s.reserva && s.reserva.estado !== 'conferindo') { auReserva(s.reserva); auPago(true); }
+    });
+  }
+  /* o Pix que a página ia largar já tinha sido pago: a reserva dele é a que vale, e a tela volta para ela */
+  function auAntigoPago(rec, pago, mesma){
+    pixA.gerando = false; ++pixA.vez;
+    rec.resultado = { valor:Number(pago.valor), numero:pago.numero, modo:pago.modo === 'simulado' ? 'simulado' : 'mp' };
+    rec.jaPaga = !mesma; rec.enviado = false;
+    auAbrir(rec);
+    auReserva(pago.reserva);
+    auPago(true);
+  }
+
+  /* ---- a página recarregou, ou a pessoa voltou do app do banco ---- */
+  function auRetomar(g){
+    var c = g.corpo || {}, idade = Date.now() - g.criadoEm, parado = Date.now() - (g.envioEm || 0);
+    var ok = g.v === 1 && c.pedido && c.pedido.data && c.cliente && c.tentativa && g.codigo && typeof g.msgHoje === 'string' && typeof g.msgPaga === 'string' &&
+      typeof g.msgAuto === 'string' && (g.pix ? g.pix.id && g.pix.token : g.resultado || parado < VALE_PIX);
+    if (!ok || !(idade < VIDA_PIX) || (g.enviado && g.dia && g.dia < pxHojeIso())) { PX.apagar(CHAVE_PIX); return; }
+    auRestaurar(g);
+    if (!g.pix && !g.resultado){
+      /* recarregou antes de o Pix chegar: a mesma tentativa traz o mesmo Pix. Passou de 5 min, espera o toque */
+      g.sig = auSig(); pixA.rec = g;
+      ir(7);
+      if (parado < 5 * 60000 && $('auPagar')) auCriar($('auPagar'));
+      return;
+    }
+    auAbrir(g);
+    if (!g.resultado) { pxMostrarPix(true); PX.focar($('tituloOk')); pxRetomadaLinks(); }
+    else if (g.resultado.valorDif) pxHoje('valorPago');
+    else { auPago(false); auReconferir(g); }
+    window.scrollTo(0, 0);
+  }
+  /* a tela 8 com o que ficou guardado, sem passar pelos outros passos */
+  function auAbrir(g){
+    auSaiu(7);
+    pixA.rec = g; pixA.retomada = true; pixA.avisoHoje = g.avisoHoje || '';
+    st.tela = 7;
+    telas.forEach(function(t){ t.classList.toggle('on', +t.getAttribute('data-tela') === 7); });
+    $('avancar').hidden = true; $('voltar').hidden = true;
+    $('codigoRes').textContent = g.codigo;
+    $('resumoOk').innerHTML = g.resumo; $('noDiaOk').innerHTML = g.noDia; $('passoPagar').innerHTML = g.passoPagar;
+    $('barra').style.transform = 'scaleX(1)'; $('passoNome').textContent = 'Pagamento'; if (g.passoNum) $('passoNum').textContent = g.passoNum;
+    $('totalRot').textContent = 'A pagar agora'; $('total').textContent = g.totalTxt;
+  }
+  /* devolve o pedido guardado aos campos: sem isso, trocar o dia depois de recarregar perderia tudo */
+  function auRestaurar(g){
+    var p = g.corpo.pedido, d = p.detalhes || {}, c = g.corpo.cliente;
+    var marcar = function(sel, sim){ var i = document.querySelector(sel); if (i) i.checked = sim !== false; };
+    ['tipo','piso','hora','adultos','bari','c35','c68','bebes','pistas','horas'].forEach(function(k){ st[k] = p[k]; });
+    st.onde = p.tipo === 'pista' ? 'Boliche' : RODIZIO[p.piso];
+    st.data = dataDe(p.data); st.exclusiva = !!p.exclusiva;
+    st.aniv = { on:!!p.aniv.on, dia:p.aniv.dia, mes:p.aniv.mes, quem:p.aniv.quem };
+    st.extras = { kit:p.extras.kit || 0, bolo:g.bolo || 0 };
+    st.decor = d.decor ? true : avulso() ? null : false;
+    marcar(p.tipo === 'pista' ? '#onde input[data-tipo="pista"]' : '#onde input[data-piso="' + p.piso + '"]');
+    if (p.tipo === 'pista') marcar('#comRodizio input[value="' + p.piso + '"]');
+    marcar('#decors input[value="' + (d.decor ? 1 : 0) + '"]', !avulso());
+    $('nome').value = c.nome; $('fone').value = foneBonito(c.fone); $('obs').value = d.obs || '';
+    if (d.ocasiao) $('ocasiao').value = d.ocasiao;
+    $('temAniv').checked = st.aniv.on; $('anivDia').value = st.aniv.dia || ''; $('anivMes').value = st.aniv.mes || '';
+    $('aceite').checked = $('cienteDocs').checked = true;      /* ela já tinha concordado para chegar ao Pix */
+    au.viuGrupo = true;
+    montarDias(); montarHoras(); montarExtras(); atualizar();
+  }
+  /* reabriu uma reserva já paga: a equipe pode ter mudado a data, cancelado ou confirmado depois */
+  function auReconferir(g){
+    var q = new URLSearchParams(auLink().split('?')[1] || '');
+    if (!q.get('c') || !q.get('t') || g.reserva.estado === 'conferindo') return;
+    PX.comprovante(q.get('c'), q.get('t')).then(function(x){
+      if (!x.ok || !x.reserva || pixA.rec !== g || st.tela !== 7) return;
+      var v = x.reserva;
+      if (v.estado === g.reserva.estado && !!v.remarcada === !!g.remarcada && (!v.dia || v.dia === g.dia)) return;
+      if (v.dia) { g.dia = v.dia; g.frase = auFrase(v.dia, v.hora, v.boliche && v.boliche.hora !== v.hora ? v.boliche.hora : '', v.pessoas); }
+      g.remarcada = !!v.remarcada; g.reserva.estado = v.estado;
+      auSalvar();
+      auPago(true);
+    });
+  }
+  function auAvisoOutra(r, pago){
+    return pago ? 'Guarde esta reserva antes: abra o comprovante ou copie o link. Se começar outra, esta tela sai daqui. A reserva continua valendo.'
+      : 'Este Pix ainda pode estar sendo pago. Se você já pagou, não comece outra reserva: fale com a equipe. Se começar outra, este Pix é cancelado e a vaga volta para venda.';
+  }
+  /* a casa pausou o site: a tela 8 de sempre, pelo WhatsApp, sem oferecer Pix */
+  function auNotaPausa(){
+    $('pixErroTxt').innerHTML = '<b>Reservas pelo site em pausa.</b> No momento, a reserva é feita com a equipe pelo WhatsApp. O site não cobra nada agora.';
+    $('pixErroLinks').innerHTML = '';
+    $('pixErro').className = 'pixA-nota pixA-nota--info'; $('pixErro').hidden = false;
+  }
+
+  if (VG) VG.aoMudar(agendaMudou);
+
   /* ---------- navegação ---------- */
   function ir(n){
     if (n !== 7) pxParar();          /* fase 2: fora da tela 8 o Pix não é consultado */
+    auSaiu(n);
     st.tela = n;
     telas.forEach(function(t){ t.classList.toggle('on', +t.getAttribute('data-tela') === n); });
     $('voltar').hidden = n === 0;
     $('avancar').hidden = n === 7;
-    $('avancar').textContent = n === 6 ? 'Ir para o envio' : 'Continuar';
+    $('avancar').textContent = rotuloAvancar();
     if (n === 7){
       var soOrcamento = st.tipo === 'festa';
       if (!soOrcamento){
@@ -2121,6 +3128,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       $('pcAjuda').hidden = NO_CELULAR;
     }
     window.scrollTo(0,0);
+    if (agendaManda()) auChegou(n);
     atualizar();
     if (n === 1) marcarMes();
     /* o leitor de tela anuncia o novo passo */
@@ -2134,6 +3142,8 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     return a[Math.min(a.length - 1, Math.max(0, i + passo))];
   }
   function valida(n){
+    if (n === 1 && !st.data && agendaManda() && !auto())
+      return situacao() === 'fora' ? 'Não conseguimos ver a agenda. Tente de novo ou fale com a equipe.' : 'Estamos vendo os dias com vaga. Espere um instante.';
     if (n === 1 && (!st.data || !st.hora)) return st.tipo === 'pista' ? 'Escolha o dia e o horário da pista.'
                                               : st.tipo === 'festa' ? 'Escolha o dia e o horário.' : 'Escolha o dia.';
     if (n === 2 && comRodizio() && pagantes() < MIN_PESSOAS) return 'A reserva é para no mínimo ' + MIN_PESSOAS + (MIN_PESSOAS > 1 ? ' pessoas.' : ' pessoa.');
@@ -2156,9 +3166,11 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     $('erroGeral').textContent = msg;
   }
   $('avancar').addEventListener('click', function(){
+    if (this.getAttribute('aria-disabled') === 'true') return;
     var msg = valida(st.tela);
     if (msg){ avisa(msg); return; }
     avisa('');
+    if (st.tela === 2 && auto()) { conferirGrupo(); return; }      /* o servidor diz se o grupo cabe antes de pedir os dados */
     if (st.tela === 6 && st.tipo === 'festa'){
       $('tituloOk').textContent = 'Falta só enviar';
       $('codigoRes').textContent = 'ORÇAMENTO';
@@ -2217,6 +3229,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       return;
     }
     st[k] = v;
+    if (VG) soltarConferencia();      /* mudou o grupo: a resposta que estava a caminho não vale mais */
     if (k === 'bari' && !st.bari && !st.adultos) st.adultos = 1;
     ajustaPistas();
     atualizar();
@@ -2293,6 +3306,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     });
   })();
 
+  if (VG) VG.carregar();
   montarDias(); montarHoras(); montarExtras(); atualizar();
 
   /* atalho do site: /reserva/?onde=fusion já chega com o rodízio escolhido.

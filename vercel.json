@@ -36,7 +36,7 @@
       ]
     },
     {
-      "source": "/assets/((?!hoje\\.js|teste\\.js|pix\\.js).*)",
+      "source": "/assets/((?!hoje\\.js|teste\\.js|pix\\.js|vagas\\.js|painel\\.js|painel-importar\\.js).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -45,11 +45,20 @@
       ]
     },
     {
-      "source": "/assets/(hoje|teste|pix).js",
+      "source": "/assets/(hoje|teste|pix|vagas|painel|painel-importar).js",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/painel/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     }

@@ -27,7 +27,7 @@
     '.st-teste-estado{padding:.55rem .7rem;border-radius:10px;background:rgba(227,178,60,.1);border:1px solid rgba(227,178,60,.3)}',
     '.st-teste-estado small{display:block;margin-top:.15rem;color:rgba(246,241,230,.7);font-size:.75rem}',
     '.st-teste-grade{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin:0 0 .6rem}',
-    '.st-teste-painel button{font:600 .78rem/1.2 "DM Sans",system-ui,sans-serif;min-height:40px;padding:.4rem .5rem;border-radius:10px;',
+    '.st-teste-painel button{font:600 .78rem/1.2 "DM Sans",system-ui,sans-serif;min-height:44px;padding:.4rem .5rem;border-radius:10px;',
     'border:1px solid rgba(246,241,230,.3);background:transparent;color:#F6F1E6;cursor:pointer}',
     '.st-teste-painel button:hover{border-color:#E3B23C}',
     '.st-teste-painel button:focus-visible{outline:2px solid #E3B23C;outline-offset:2px}',
@@ -40,7 +40,8 @@
     '.st-teste-painel select{display:block;width:100%;min-height:40px;margin-top:.3rem;padding:.4rem .5rem;border-radius:10px;',
     'border:1px solid rgba(246,241,230,.3);background:#0B0705;color:#F6F1E6;font:600 .8rem/1.2 "DM Sans",system-ui,sans-serif;cursor:pointer}',
     '.st-teste-painel select:hover{border-color:#E3B23C}',
-    '.st-teste-painel select:focus-visible{outline:2px solid #E3B23C;outline-offset:2px}'
+    '.st-teste-painel select:focus-visible{outline:2px solid #E3B23C;outline-offset:2px}',
+    '@media print{.st-teste-selo,.st-teste-painel{display:none}}'
   ].join('');
   var st = doc.createElement('style');
   st.id = 'stTesteCss';
@@ -86,7 +87,7 @@
      próximas consultas do Pix na tela voltarem com o estado escolhido; o seletor muda
      a resposta da busca da reserva em /reserva/pagar/. Só nas páginas com o pix.js. */
   var X = window.SantoPix;
-  if (X && X.simular) {
+  if (X && X.simular && !doc.querySelector('.comprovante')) {
     var grupo = doc.createElement('div');
     grupo.className = 'st-teste-pix';
     var temBusca = !!doc.getElementById('procurar');
@@ -106,7 +107,7 @@
         '<option value="varias">achar várias</option><option value="confirmada">já confirmada</option>' +
         '<option value="indisponivel">fora do ar</option></select></label>' : '');
     painel.insertBefore(grupo, painel.querySelector('.st-teste-fechar'));
-    var NOMES_PIX = { aprovado: 'aprovado', expirado: 'vencido', recusado: 'recusado', estornado: 'devolvido', manual: 'confirmação manual' };
+    var NOMES_PIX = { aprovado: 'aprovado', expirado: 'vencido', recusado: 'recusado', estornado: 'devolvido', manual: 'confirmação manual', semvaga: 'pago, mas sem vaga', conferindo: 'pago, conferindo a vaga' };
     var estadoPix = function (aviso) {
       var s = X.simulando();
       grupo.querySelector('#stPixEstado').textContent = aviso ||
@@ -128,6 +129,54 @@
     if (sel) sel.addEventListener('change', function () { X.simularBusca(this.value || null); estadoPix(); });
     if (X.aoSimular) X.aoSimular(function () { estadoPix(); });
     estadoPix();
+  }
+
+  /* reserva automática: o que pode dar errado com a vaga. Só em /reserva/ e só com a agenda ligada
+     (o /assets/vagas.js diz). "Lotou" e "kit sumiu" valem para o próximo toque em "Pagar no Pix";
+     "sem vaga" e "conferindo" precisam de um Pix na tela; "pausado" liga e desliga, só neste navegador. */
+  var V = window.SantoVagas;
+  if (V && V.simular && X && X.simularCriar) {
+    var vagas = doc.createElement('div');
+    vagas.className = 'st-teste-pix';
+    vagas.hidden = true;
+    vagas.innerHTML =
+      '<h2>Vagas (simulado)</h2>' +
+      '<p>O calendário vem do servidor: a hora e o dia simulados acima não mudam esta página.</p>' +
+      '<p class="st-teste-estado" id="stVagasEstado" aria-live="polite"></p>' +
+      '<div class="st-teste-grade" id="stVagasBotoes">' +
+      '<button type="button" data-v="lotado">Lotou na hora</button>' +
+      '<button type="button" data-v="kit">Kit Festa sumiu</button>' +
+      '<button type="button" data-v="semvaga">Pago, mas sem vaga</button>' +
+      '<button type="button" data-v="conferindo">Pago, conferindo a vaga</button>' +
+      '<button type="button" data-v="pausada">Site pausado</button>' +
+      '</div>';
+    painel.insertBefore(vagas, painel.querySelector('.st-teste-fechar'));
+    var TXT_VAGAS = { lotado: 'O próximo Pix vai responder que o dia acabou de lotar.', kit: 'O próximo Pix vai responder que o Kit Festa acabou de ser reservado.' };
+    var ligado = function (v) {
+      var s = X.simulando();
+      return v === 'pausada' ? V.simulando() === 'pausada' : v === 'lotado' || v === 'kit' ? s.criar === v : !!s.temPix && s.pagamento === v;
+    };
+    var estadoVagas = function (aviso) {
+      var s = X.simulando();
+      vagas.hidden = V.estado().situacao !== 'auto' && !V.simulando();
+      vagas.querySelector('#stVagasEstado').textContent = aviso ||
+        (V.simulando() ? 'Site pausado, só neste navegador. Toque de novo para religar.' : TXT_VAGAS[s.criar] || 'Vagas como o servidor respondeu.');
+      [].forEach.call(vagas.querySelectorAll('button[data-v]'), function (b) {
+        b.setAttribute('aria-pressed', String(ligado(b.getAttribute('data-v'))));
+      });
+    };
+    vagas.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-v]') : null, v = b && b.getAttribute('data-v'), liga = b && !ligado(v);
+      if (!b) return;
+      if (v === 'pausada') V.simular(liga ? v : null);
+      else if (v === 'lotado' || v === 'kit') X.simularCriar(liga ? v : null);
+      else if (!X.simular(v)) { estadoVagas('Nenhum Pix na tela. Gere um Pix e depois escolha o resultado.'); return; }
+      estadoVagas();
+      if (liga) { abrir(false); selo.focus(); }
+    });
+    if (X.aoSimular) X.aoSimular(function () { estadoVagas(); });
+    V.aoMudar(function () { estadoVagas(); });
+    estadoVagas();
   }
 
   function dois(n) { return (n < 10 ? '0' : '') + n; }

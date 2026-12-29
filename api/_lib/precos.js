@@ -212,7 +212,9 @@ function calcular(pedido, hojeSP) {
   if (!(total > 0)) { var e2 = new Error('total zerado'); e2.codigo = 'dados_invalidos'; throw e2; }
   var descricao = out.length === 1 ? out[0].nome : ('Reserva Santo Strike: ' + out.map(function (l) { return l.nome; }).join('; '));
   if (descricao.length > 240) descricao = descricao.slice(0, 237) + '...';
-  return { linhas: out, total: total, descricao: descricao };
+  /* sobra algo para pagar no caixa, no dia? (o restante, as crianças ou o aniversariante com desconto) */
+  var pagaResto = comRodizio && (!pagaTudo() || st.c35 + st.c68 > 0 || anivComDesconto());
+  return { linhas: out, total: total, descricao: descricao, pagaResto: pagaResto };
 }
 
 /* ---------- sinal de uma reserva que já existe no TagMe ---------- */
@@ -234,4 +236,4 @@ function validarDiaFuturo(dia, hojeSP) {
 }
 
 module.exports = { calcular: calcular, sinalTagme: sinalTagme, validarPedido: validarPedido, parseData: parseData, validarDiaFuturo: validarDiaFuturo,
-                   TABELA: TABELA, arred: arred };
+                   TABELA: TABELA, arred: arred, feriado: feriado };

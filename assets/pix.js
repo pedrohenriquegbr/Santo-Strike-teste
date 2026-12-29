@@ -5,21 +5,30 @@
    /assets/hoje.js e antes do script da página:
      <script src="/assets/pix.js"></script>
 
-   O navegador só fala com as rotas do próprio site (/api/...). Nenhuma chave,
-   nenhum endereço de fora. Nenhuma função daqui lança erro: falha de rede vira
-   { ok:false, erro:'indisponivel' }.
+   O navegador só fala com o próprio site, sempre por /api/central/?rota=<nome>.
+   Nenhuma chave, nenhum endereço de fora. Nenhuma função daqui lança erro: falha de
+   rede vira { ok:false, erro:'indisponivel' }.
 
    window.SantoPix
    ---------------
    Rotas (todas devolvem Promise com o JSON da rota mais `http`, o status HTTP):
-     criar(corpo)               POST /api/pix-criar/      (corpo do contrato, sem mudar nada)
-     jaPago(r)                  true se criar() respondeu 409 ja_pago (a reserva já tem Pix pago; r.numero)
-     status(id, token)          GET  /api/pix-status/     (no site de teste leva o `simular` do painel)
-     cancelar(id, token)        POST /api/pix-cancelar/   (D9: a página largou este Pix; pendente = cancelado no
-                                Mercado Pago; já pago = 409 ja_pago com `numero` e `valor`, ver jaPago)
-     procurarReserva(dados)     POST /api/tagme-reserva/  ({ fone, dia, pessoas, piso })
+     criar(corpo)               POST pix-criar      (corpo do contrato, sem mudar nada)
+     criarGuardando(corpo, fn)  criar() da reserva automática, que segura uma vaga. Põe a `tentativa` no corpo e
+                                chama fn(corpo) para a página gravar no aparelho ANTES de falar com o servidor.
+                                Resposta perdida, toque duplo ou página recarregada repetem a mesma tentativa, e
+                                o servidor devolve o mesmo código, a mesma vaga e o mesmo Pix. Se ele disser
+                                tentativa_encerrada, gera outra (grava de novo) e tenta uma vez só.
+     jaPago(r)                  true se criar() respondeu 409 ja_pago (a reserva já tem Pix pago; r.numero e, na
+                                reserva automática, r.codigo e r.reserva)
+     status(id, token)          GET  pix-status     (no site de teste leva o `simular` do painel). Na reserva
+                                automática vem `reserva`: { estado, codigo, comprovante } ou null. estado:
+                                segurada | confirmada | conferindo | sem_vaga | liberada | cancelada
+     cancelar(id, token)        POST pix-cancelar   (D9: a página largou este Pix; pendente = cancelado no Mercado
+                                Pago, e a vaga volta; já pago = 409 ja_pago com `numero` e `valor`, ver jaPago)
+     procurarReserva(dados)     POST tagme-reserva  ({ fone, dia, pessoas, piso })
+     comprovante(codigo, t)     GET  comprovante    (o que a página /reserva/comprovante/ mostra)
      disponivel()               Promise<boolean>: o pagamento no site existe neste servidor?
-                                O contrato não tem rota para isso; usa GET /api/pix-status/ sem id:
+                                O contrato não tem rota para isso; usa pix-status sem id:
                                 503 = não existe (a página fica como era antes da fase 2);
                                 403 token_invalido = existe. Qualquer outra resposta = não existe.
                                 A resposta fica guardada enquanto a página estiver aberta.
@@ -43,17 +52,32 @@
        opcoes.retomada         true = a página reabriu com este Pix guardado: entra em "Esperando o seu pagamento"
                                e consulta na hora; se o prazo já passou, entra em "O Pix venceu" SEM afirmar nada
                                sobre cobrança até o servidor responder (com "Já paguei, verificar agora")
+       Só a reserva automática usa estas quatro (sem elas, tudo fica como sempre foi):
+       opcoes.textos           troca textos do bloco: { titulos:{ <estado>, semResposta }, abertura, verificar,
+                               semRede:{ titulo, texto }, fim:{ <estado>:{ texto, alerta, textoSemResposta,
+                               alertaSemResposta, outro, saida:{ texto, href } } } }. Com semRede, a falta de
+                               conexão vira uma caixa com "Conferir de novo" e "Falar no WhatsApp", e o vencido
+                               sem resposta não oferece outro Pix
+       opcoes.ate              a hora que a tela mostra ("19h42"), no lugar da calculada pelo expiraEm
+       opcoes.expiraLocal      fim do prazo no relógio DESTE aparelho (ms), que pode estar errado
+       opcoes.semContagem      true = não mostra "Faltam N minutos": só a hora do relógio
      devolve { estado(), verificar(), pausar(), retomar(), destruir() }
      Consulta a cada 4 s; para com a aba escondida e depois do vencimento; consulta na hora
      quando a pessoa volta para a aba (visibilitychange e pageshow); recua se a rede falhar e,
      da 2ª falha seguida em diante, diz na tela "Sem conexão...". "Gerar um novo Pix" depois do
      vencido confere o Pix antigo e NÃO gera outro se o servidor não responder.
 
+     vigiar(pix, fn)     pago, mas a vaga ainda em conferência: consulta a cada 4 s (na hora, quando a
+                         pessoa volta para a aba) e chama fn(resposta do status) até a página destruir.
+
    Site de teste (só com SantoHoje.CONFIG.teste):
-     simular(estado)       'aprovado' | 'expirado' | 'recusado' | 'estornado' | 'manual' | null.
+     simular(estado)       'aprovado' | 'expirado' | 'recusado' | 'estornado' | 'manual' | 'semvaga' |
+                           'conferindo' | null.
                            Vale para o Pix que está na tela; devolve false se não há Pix na tela.
+     simularCriar(valor)   'lotado' | 'kit' | 'pausada' | 'muitas_reservas' | null: a resposta do PRÓXIMO
+                           Pix da reserva automática (vale uma vez)
      simularBusca(valor)   'nenhuma' | 'varias' | 'confirmada' | 'indisponivel' | null (procurarReserva)
-     simulando()           { pagamento, busca, temPix }
+     simulando()           { pagamento, busca, criar, temPix }
      aoSimular(fn)         avisa o painel quando algo acima muda
 
    Ajudas:
@@ -76,7 +100,7 @@
   if (w.SantoPix) return;
   var doc = w.document;
 
-  var BASE = '/api/';            /* caminho das rotas, sempre com a barra no fim */
+  var BASE = '/api/central/?rota=';   /* uma rota só: o servidor escolhe pelo nome */
   var TEMPO_LIMITE = 12000;      /* 12 s por chamada */
   var INTERVALO = 4000;          /* consulta do pagamento */
   var VALIDADE_MS = 30.5 * 60000; /* o Pix vale 30 min e 30 s */
@@ -84,8 +108,9 @@
   function ehTeste() { var h = w.SantoHoje; return !!(h && h.CONFIG && h.CONFIG.teste); }
   var enc = encodeURIComponent;
 
-  /* ---------- rotas ---------- */
-  function chamar(metodo, caminho, corpo) {
+  /* ---------- rotas ----------
+     busca: o resto do endereço, já codificado ('&id=...&token=...') */
+  function chamar(metodo, rota, corpo, busca) {
     return new Promise(function (resolve) {
       var feito = false, timer = null, ctrl = null;
       function fim(r) { if (feito) return; feito = true; if (timer) clearTimeout(timer); resolve(r); }
@@ -96,7 +121,7 @@
         if (corpo) { op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(corpo); }
         if (w.AbortController) { ctrl = new w.AbortController(); op.signal = ctrl.signal; }
         timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} fim(falha()); }, TEMPO_LIMITE);
-        w.fetch(BASE + caminho, op).then(function (res) {
+        w.fetch(BASE + rota + (busca || ''), op).then(function (res) {
           return res.text().then(function (txt) {
             var j = null;
             try { j = JSON.parse(txt); } catch (e) { j = null; }
@@ -110,34 +135,53 @@
     });
   }
 
-  var sim = { pagamento: null, busca: null };
+  var sim = { pagamento: null, busca: null, criar: null };
   var ativo = null;              /* o bloco de pagamento que está na tela */
   var ouvintesSim = [];
   function avisarSim() { ouvintesSim.slice().forEach(function (fn) { try { fn(); } catch (e) {} }); }
 
   var api = { BASE: BASE };
-  api.criar = function (corpo) { return chamar('POST', 'pix-criar/', corpo); };
+  api.criar = function (corpo) { return chamar('POST', 'pix-criar', corpo); };
+  /* a tentativa vai para o aparelho antes de ir para o servidor: sem isso, uma resposta perdida seguraria duas vagas */
+  api.criarGuardando = function (corpo, guardar) {
+    if (!corpo.tentativa) corpo.tentativa = api.novaTentativa();
+    guardar(corpo);
+    var envio = corpo;
+    if (ehTeste() && sim.criar) {
+      envio = JSON.parse(JSON.stringify(corpo));
+      envio.simular = sim.criar;
+      sim.criar = null;
+      avisarSim();
+    }
+    return api.criar(envio).then(function (r) {
+      if (r.ok || r.erro !== 'tentativa_encerrada') return r;
+      corpo.tentativa = api.novaTentativa();
+      guardar(corpo);
+      return api.criar(corpo);
+    });
+  };
   /* 409 ja_pago (com `numero`): esta reserva já tem um Pix pago. Não é erro: a tela mostra o número e a saída para o WhatsApp */
   api.jaPago = function (r) { return !!(r && r.ok === false && r.erro === 'ja_pago'); };
   api.status = function (id, token) {
-    return chamar('GET', 'pix-status/?id=' + enc(id) + '&token=' + enc(token) +
+    return chamar('GET', 'pix-status', null, '&id=' + enc(id) + '&token=' + enc(token) +
       (ehTeste() && sim.pagamento ? '&simular=' + enc(sim.pagamento) : ''));
   };
   /* D9: o Pix que a página larga não pode continuar pagável sem nenhuma tela acompanhando */
   api.cancelar = function (id, token) {
     var corpo = { id: id, token: token };
     if (ehTeste() && sim.pagamento) corpo.simular = sim.pagamento;
-    return chamar('POST', 'pix-cancelar/', corpo);
+    return chamar('POST', 'pix-cancelar', corpo);
   };
   api.procurarReserva = function (d) {
     var corpo = { fone: d.fone, dia: d.dia, pessoas: d.pessoas, piso: d.piso };
     if (ehTeste() && sim.busca) corpo.simular = sim.busca;
-    return chamar('POST', 'tagme-reserva/', corpo);
+    return chamar('POST', 'tagme-reserva', corpo);
   };
+  api.comprovante = function (codigo, t) { return chamar('GET', 'comprovante', null, '&c=' + enc(codigo) + '&t=' + enc(t)); };
   var sonda = null;
   api.disponivel = function () {
     if (!sonda) {
-      sonda = chamar('GET', 'pix-status/').then(function (r) { return r.http === 403 && r.erro === 'token_invalido'; });
+      sonda = chamar('GET', 'pix-status').then(function (r) { return r.http === 403 && r.erro === 'token_invalido'; });
     }
     return sonda;
   };
@@ -152,7 +196,8 @@
     return tem;
   };
   api.simularBusca = function (v) { if (!ehTeste()) return; sim.busca = v || null; avisarSim(); };
-  api.simulando = function () { return { pagamento: sim.pagamento, busca: sim.busca, temPix: !!(ativo && ativo.vivo()) }; };
+  api.simularCriar = function (v) { if (!ehTeste()) return; sim.criar = v || null; avisarSim(); };
+  api.simulando = function () { return { pagamento: sim.pagamento, busca: sim.busca, criar: sim.criar, temPix: !!(ativo && ativo.vivo()) }; };
   api.aoSimular = function (fn) { if (typeof fn === 'function') ouvintesSim.push(fn); };
 
   /* ---------- ajudas ---------- */
@@ -349,6 +394,10 @@
     '.pix-retorno{font-size:.9rem;color:var(--ink,#F6F1E6);min-height:0}',
     '.pix-retorno:empty{display:none}',
     '.pix-prefere{font-size:.95rem;color:var(--ink-2,#B9AC98)}',
+    /* sem conexão, na reserva automática: caixa com as duas saídas */
+    '.pix-rede{display:grid;gap:.55rem;border:1.5px solid var(--ember,#C2410C);background:rgba(194,65,12,.12);border-radius:14px;padding:1rem 1.05rem}',
+    '.pix-rede b{font:400 1.12rem/1.25 var(--display,"Prata",Georgia,serif);color:var(--ink,#F6F1E6)}',
+    '.pix-rede p{margin:0 0 .25rem;font-size:.95rem;line-height:1.5;color:var(--ink,#F6F1E6)}',
     /* QR: imagem do Mercado Pago ou, no modo simulado, um desenho que não é um QR de verdade */
     '.pix-qr{width:200px;max-width:100%;aspect-ratio:1 / 1;border-radius:12px;background:#F6F1E6;padding:12px}',
     '.pix-qr img{display:block;width:100%;height:100%;image-rendering:pixelated}',
@@ -417,37 +466,44 @@
 
   api.montar = function (el, op) {
     op = op || {};
-    var pix = op.pix || {};
+    var pix = op.pix || {}, tx = op.textos || {};
     if (ativo) ativo.destruir();
     sim.pagamento = null;
 
-    var expira = new Date(pix.expiraEm).getTime();
+    var expira = op.expiraLocal || new Date(pix.expiraEm).getTime();
     if (isNaN(expira)) expira = Date.now() + VALIDADE_MS;
     var criadoEm = expira - VALIDADE_MS;
     var esperado = op.valorEsperado == null ? pix.valor : op.valorEsperado;
-    var valorTxt = api.moeda(pix.valor), ate = api.horaDe(new Date(expira).toISOString());
+    var valorTxt = api.moeda(pix.valor), ate = op.ate || api.horaDe(new Date(expira).toISOString());
+    var rotVerificar = tx.verificar || 'Já paguei, verificar agora';
     /* N5: no computador o <h1> fica perto do bloco; repetir o título só no celular */
     var comTitulo = !!op.tituloNoBloco && api.noCelular;
     var estado = 'pix', parado = false, pausado = false, saiu = false, vencendo = false, semRede = false;
     var falhas = 0, depois = 0, emCurso = null, timerPoll = null, timerTique = null;
+    var rotOutro = textosFim('expirado').outro || 'Gerar um novo Pix';
     var avisou5 = expira - Date.now() <= 5 * 60000, avisou1 = expira - Date.now() <= 60000;
     function q(nome) { return el.querySelector('[data-pix="' + nome + '"]'); }
     function mudou(e) { if (op.aoMudar) { try { op.aoMudar(e); } catch (err) {} } }
 
     function titulo(e) {
-      var t = api.TITULOS[e] || '';
+      var t = (tx.titulos && tx.titulos[e]) || api.TITULOS[e] || '';
       var tb = q('titulo');
       if (tb) tb.textContent = t;
       if (op.tituloEl && t) { op.tituloEl.textContent = t; api.focar(op.tituloEl); }
     }
-    function saidaHtml() {
-      var s = op.saida;
+    /* textos do fim: os de sempre, com o que a página trocou por cima */
+    function textosFim(e) {
+      var t = {}, meus = tx.fim && tx.fim[e];
+      [FIM[e], meus].forEach(function (o) { for (var k in (o || {})) t[k] = o[k]; });
+      return t;
+    }
+    function saidaHtml(s) {
       if (!s || !s.texto) return '';
       return s.href ? '<a class="pix-link" data-pix="saida" href="#" target="_blank" rel="noopener">' + s.texto + '</a>'
                     : '<button type="button" class="pix-link" data-pix="saida">' + s.texto + '</button>';
     }
-    function ligarSaida() {
-      var b = q('saida'), s = op.saida;
+    function ligarSaida(s) {
+      var b = q('saida');
       if (!b || !s) return;
       if (s.href) {
         var por = function () { try { b.href = typeof s.href === 'function' ? s.href() : s.href; } catch (e) {} };
@@ -472,6 +528,10 @@
       var h = api.faixaTeste(pix.modo);
       if (comTitulo) h += '<p class="pix-titulo" data-pix="titulo" aria-hidden="true"></p>';
       if (op.linhaReserva) h += '<p class="pix-reserva" data-pix="reserva"></p>';
+      if (tx.semRede) h += '<div class="pix-rede" data-pix="rede" hidden><b>' + tx.semRede.titulo + '</b><p>' + tx.semRede.texto + '</p>' +
+        '<button type="button" class="pix-btn" data-pix="verificarRede">Conferir de novo</button>' +
+        (op.zap ? '<a class="pix-btn pix-btn--fantasma" data-pix="zapRede" href="#" target="_blank" rel="noopener">Falar no WhatsApp</a>' : '') + '</div>';
+      if (tx.abertura) h += '<p class="pix-texto" data-pix="abertura">' + tx.abertura + '</p>';
       h += '<ul class="pix-confia" data-pix="confia">' +
         '<li><span>Você paga para o <b>Santo Strike</b>.</span></li>' +
         '<li><span>Valor: <b class="pix-forte">' + valorTxt + '</b>. É o mesmo da sua reserva.</span></li>' +
@@ -490,16 +550,16 @@
           '<button type="button" class="pix-btn pix-btn--fantasma" data-pix="copiar"><span data-rot>Copiar código Pix</span></button>';
       }
       h += '<p class="pix-nota">Ao pagar, esta tela atualiza sozinha.</p>';
-      h += '<div class="pix-acoes"><button type="button" class="pix-link" data-pix="verificar">Já paguei, verificar agora</button>' +
+      h += '<div class="pix-acoes"><button type="button" class="pix-link" data-pix="verificar">' + rotVerificar + '</button>' +
         '<p class="pix-retorno" data-pix="retorno"></p>' +
         '<button type="button" class="pix-link" data-pix="naoApareceu" hidden>Paguei e não apareceu</button></div>';
       h += '<div class="pix-duvidas">' +
         det('E se eu fechar esta tela?', '<p>Se você já pagou, o pagamento continua valendo. Volte a esta página neste mesmo aparelho e a tela mostra o resultado. Se não aparecer, fale com a equipe com o comprovante do banco.</p>') +
-        det('Paguei e não apareceu.', '<p>Espere 1 minuto e toque em Verificar agora. Se continuar sem mudar, fale com a equipe: tenha o comprovante do banco à mão.</p>' +
+        det('Paguei e não apareceu.', '<p>Espere 1 minuto e toque em ' + (tx.verificar || 'Verificar agora') + '. Se continuar sem mudar, fale com a equipe: tenha o comprovante do banco à mão.</p>' +
           (op.zap ? '<a class="pix-btn pix-btn--fantasma" data-pix="zapAjuda" href="#" target="_blank" rel="noopener">Falar com a equipe no WhatsApp</a>' : ''), 'detNaoApareceu') +
         det('Paguei duas vezes, e agora?', '<p>Fale com a equipe pelo WhatsApp com os dois comprovantes. Ela resolve com você.</p>') +
         (op.cancelar ? det('Posso cancelar?', op.cancelar) : '') + '</div>';
-      h += saidaHtml();
+      h += saidaHtml(op.saida);
       el.innerHTML = '<div class="pix" data-fase="pix">' + h + '</div>';
 
       q('codigo').value = pix.copiaECola || '';
@@ -511,6 +571,8 @@
       q('copiar').addEventListener('click', function () { api.copiarCom(this, pix.copiaECola || '', 'Código copiado'); });
       q('codigo').addEventListener('focus', function () { try { this.select(); } catch (e) {} });
       q('verificar').addEventListener('click', verificarManual);
+      if (q('verificarRede')) q('verificarRede').addEventListener('click', verificarManual);
+      ligarZap('zapRede', 'nao_apareceu');
       q('naoApareceu').addEventListener('click', function () {
         var d = q('detNaoApareceu');
         d.open = true;
@@ -518,7 +580,7 @@
         try { d.querySelector('summary').focus({ preventScroll: true }); } catch (e) {}
       });
       ligarZap('zapAjuda', 'nao_apareceu');
-      ligarSaida();
+      ligarSaida(op.saida);
     }
     function fase(nova) {
       if (parado || estado === nova) return;
@@ -526,34 +588,47 @@
       var caixa = el.querySelector('.pix');
       if (caixa) caixa.setAttribute('data-fase', nova);
       var esperando = nova === 'aguardando';
-      var c = q('confia'), p = q('passos');
+      var c = q('confia'), p = q('passos'), ab = q('abertura');
       if (c) c.hidden = esperando;
       if (p) p.hidden = esperando;
+      if (ab) ab.hidden = esperando;
       q('espera').hidden = !esperando;
-      q('falta').hidden = !esperando;
+      q('falta').hidden = !esperando || !!op.semContagem;
       tique();
       titulo(nova);
       if (esperando) api.anunciar('Aguardando o pagamento.');
       mudou(nova);
     }
     function verificarManual() {
-      var b = q('verificar'), ret = q('retorno');
+      var b = q('verificar'), ret = q('retorno'), bRede = q('verificarRede');
       if (!b || desligado(b)) return;
       desligar(b, true); b.textContent = 'Verificando...';      /* C3: aria-disabled, o foco fica no botão */
+      if (bRede) { desligar(bRede, true); bRede.textContent = 'Verificando...'; }
       if (ret) ret.textContent = '';
       consultar().then(function (r) {
-        var b2 = q('verificar'), ret2 = q('retorno');
+        var b2 = q('verificar'), ret2 = q('retorno'), bRede2 = q('verificarRede');
         if (!b2) return;                       /* a tela já mudou de estado */
-        desligar(b2, false); b2.textContent = 'Já paguei, verificar agora';
+        desligar(b2, false); b2.textContent = rotVerificar;
+        if (bRede2) { desligar(bRede2, false); bRede2.textContent = 'Conferir de novo'; }
         var msg = '';
+        if ((!r || !r.ok) && tx.semRede) { avisoRede(true, true); return; }
         if (!r || !r.ok) msg = 'Não deu para verificar agora. Tente de novo em instantes. Se você já pagou, não pague outra vez.';
         else if (r.status === 'pendente') { fase('aguardando'); msg = 'O pagamento ainda não apareceu. Assim que o banco avisar, esta tela muda.'; }
         if (msg) { ret2.textContent = msg; api.anunciar(msg); }
       });
     }
     /* C2: a consulta falhou duas vezes seguidas: diz na tela; some quando a rede volta */
-    function avisoRede(liga) {
-      var ret = q('retorno');
+    function avisoRede(liga, pediu) {
+      var ret = q('retorno'), caixa = q('rede');
+      if (caixa) {                              /* reserva automática: a caixa com as duas saídas, em vez da frase */
+        if (liga && (!semRede || pediu)) {
+          caixa.hidden = false;
+          api.anunciar(tx.semRede.titulo + '. ' + tx.semRede.texto, true);
+          if (pediu || estado === 'aguardando') api.aVista(caixa);
+        } else if (!liga) caixa.hidden = true;
+        semRede = liga;
+        return;
+      }
       if (liga && !semRede) { semRede = true; if (ret) ret.textContent = SEM_REDE; api.anunciar(SEM_REDE); }
       else if (!liga && semRede) { semRede = false; if (ret && ret.textContent === SEM_REDE) ret.textContent = ''; }
     }
@@ -561,25 +636,28 @@
     /* ----- vencido, recusado, devolvido -----
        semResposta (só no vencido): o relógio passou do prazo, mas o servidor não confirmou nada */
     function desenharFim(e, semResposta) {
-      var t = FIM[e], h = api.faixaTeste(pix.modo, true);
+      var t = textosFim(e), h = api.faixaTeste(pix.modo, true), sd = t.saida || op.saida;
+      var soConferir = semResposta && !!tx.semRede;      /* reserva automática: sem resposta, não oferece outro Pix */
       var txt = semResposta ? t.textoSemResposta : (op.comEquipe && t.textoEquipe ? t.textoEquipe : t.texto);
       if (comTitulo) h += '<p class="pix-titulo" data-pix="titulo" aria-hidden="true"></p>';
       h += '<p class="pix-texto">' + txt + '</p>';
       /* N10: sem resposta do servidor, o principal é conferir; gerar outro fica em segundo plano */
-      if (semResposta) h += '<button type="button" class="pix-btn" data-pix="verificar">Já paguei, verificar agora</button>';
-      h += '<button type="button" class="pix-btn' + (semResposta ? ' pix-btn--fantasma' : '') + '" data-pix="outro"><span data-rot>Gerar um novo Pix</span></button>';
+      if (semResposta) h += '<button type="button" class="pix-btn" data-pix="verificar">' + (soConferir ? 'Conferir de novo' : rotVerificar) + '</button>';
+      if (soConferir) h += op.zap ? '<a class="pix-btn pix-btn--fantasma" data-pix="zapRede" href="#" target="_blank" rel="noopener">Falar no WhatsApp</a>' : '';
+      else h += '<button type="button" class="pix-btn' + (semResposta ? ' pix-btn--fantasma' : '') + '" data-pix="outro"><span data-rot>' + rotOutro + '</span></button>';
       h += '<p class="pix-retorno" data-pix="retorno"></p>';
-      if (op.zap && e !== 'estornado') h += '<a class="pix-btn pix-btn--fantasma" data-pix="zapConferir" href="#" target="_blank" rel="noopener" hidden>Falar com a equipe no WhatsApp</a>';
+      if (op.zap && e !== 'estornado' && !soConferir && !t.saida) h += '<a class="pix-btn pix-btn--fantasma" data-pix="zapConferir" href="#" target="_blank" rel="noopener" hidden>Falar com a equipe no WhatsApp</a>';
       h += (e === 'estornado' && op.zap)
         ? '<a class="pix-link" data-pix="zapDevolvido" href="#" target="_blank" rel="noopener">Falar com a equipe no WhatsApp</a>'
-        : saidaHtml();
+        : soConferir ? '' : saidaHtml(sd);
       el.innerHTML = '<div class="pix pix--fim" data-fase="' + e + '"' + (semResposta ? ' data-sem-resposta' : '') + '>' + h + '</div>';
       ligarZap('zapDevolvido', 'devolvido');
       ligarZap('zapConferir', 'nao_apareceu');
-      ligarSaida();
+      ligarZap('zapRede', 'nao_apareceu');
+      ligarSaida(sd);
       if (semResposta) q('verificar').addEventListener('click', function () { conferirDepois(this); });
       var b = q('outro');
-      b.addEventListener('click', function () {
+      if (b) b.addEventListener('click', function () {
         if (desligado(b)) return;
         desligar(b, true); b.setAttribute('data-ocupado', '');
         b.querySelector('[data-rot]').textContent = 'Gerando o Pix...';
@@ -591,7 +669,7 @@
           /* B2: sem resposta certa do servidor, não gera outro (quem pagou no último minuto pagaria duas vezes) */
           if (e === 'expirado' && !(r && r.ok)) {
             desligar(b, false); b.removeAttribute('data-ocupado');
-            b.querySelector('[data-rot]').textContent = 'Gerar um novo Pix';
+            b.querySelector('[data-rot]').textContent = rotOutro;
             var ret = q('retorno');
             if (ret) ret.textContent = NAO_CONFERIU;
             zapConferir();
@@ -613,18 +691,18 @@
       parar();
       estado = e;
       desenharFim(e, semResposta);
-      titulo(e);
-      api.anunciar(semResposta ? FIM[e].alertaSemResposta : FIM[e].alerta, true);
+      titulo(semResposta && tx.titulos && tx.titulos.semResposta ? 'semResposta' : e);
+      api.anunciar(semResposta ? textosFim(e).alertaSemResposta : textosFim(e).alerta, true);
       mudou(e);
       api.aVista(el.firstChild);
     }
     /* "Já paguei, verificar agora" no vencido sem resposta: a consulta já parou, então pergunta direto */
     function conferirDepois(botao) {
       var ret = q('retorno');
-      if (botao) { if (desligado(botao)) return; desligar(botao, true); botao.textContent = 'Verificando...'; }
+      if (botao) { if (desligado(botao)) return; botao.__rot = botao.textContent; desligar(botao, true); botao.textContent = 'Verificando...'; }
       if (ret) ret.textContent = '';
       return api.status(pix.id, pix.token).then(function (r) {
-        if (botao && botao.isConnected) { desligar(botao, false); botao.textContent = 'Já paguei, verificar agora'; }
+        if (botao && botao.isConnected) { desligar(botao, false); botao.textContent = botao.__rot; }
         if (r.ok && r.status === 'aprovado') { aprovar(r); return; }
         if (r.ok && FIM[r.status]) { fim(r.status, false); return; }       /* agora o servidor respondeu: texto de sempre */
         if (!r.ok && (r.erro === 'token_invalido' || r.erro === 'nao_encontrado')) { if (op.aoFalhar) op.aoFalhar(r.erro); return; }
@@ -743,6 +821,51 @@
       fase('aguardando');
       consultar();
     } else agendar(INTERVALO);
+    avisarSim();
+    return ctrl;
+  };
+
+  /* ---------- pago, com a vaga ainda em conferência ----------
+     A página mostra "Pagamento recebido"; aqui só se pergunta ao servidor até ela mandar parar.
+     Entra no lugar do bloco de pagamento, então o painel de simulação continua valendo. */
+  api.vigiar = function (pix, aoResponder) {
+    if (ativo) ativo.destruir();
+    var parado = false, emCurso = null, timer = null, falhas = 0;
+    function agendar(ms) { clearTimeout(timer); if (!parado && !doc.hidden) timer = setTimeout(consultar, ms); }
+    function consultar() {
+      if (parado) return Promise.resolve(null);
+      if (emCurso) return emCurso;
+      clearTimeout(timer);
+      emCurso = api.status(pix.id, pix.token).then(function (r) {
+        emCurso = null;
+        if (parado) return r;
+        falhas = r.ok ? 0 : falhas + 1;
+        try { aoResponder(r); } catch (e) { if (w.console) w.console.error(e); }
+        agendar(Math.min(30000, INTERVALO * Math.pow(2, falhas)));
+        return r;
+      });
+      return emCurso;
+    }
+    function aoVer() { if (doc.hidden) clearTimeout(timer); else consultar(); }
+    var ctrl = {
+      estado: function () { return 'conferindo'; },
+      vivo: function () { return !parado; },
+      verificar: consultar,
+      pausar: function () { clearTimeout(timer); },
+      retomar: function () { consultar(); },
+      destruir: function () {
+        if (parado) return;
+        parado = true; clearTimeout(timer);
+        doc.removeEventListener('visibilitychange', aoVer);
+        w.removeEventListener('pageshow', aoVer);
+        if (ativo === ctrl) ativo = null;
+        avisarSim();
+      }
+    };
+    ativo = ctrl;
+    doc.addEventListener('visibilitychange', aoVer);
+    w.addEventListener('pageshow', aoVer);
+    agendar(INTERVALO);
     avisarSim();
     return ctrl;
   };

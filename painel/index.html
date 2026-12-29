@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<meta name="format-detection" content="telephone=no, date=no">
+<meta name="theme-color" content="#0B0705">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Painel da equipe | Santo Strike</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- as fontes entram por script para não segurar a página: se o Google demorar, a reserva abre com a fonte do aparelho -->
+<script>(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Prata&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap';document.head.appendChild(l);})();</script>
+<style>
+/* Painel da equipe do Santo Strike. Ferramenta, não vitrine: uma pessoa, com pressa,
+   no celular. Uma coluna, letra grande, botão de 48 px, número antes de enfeite.
+   As cores e as fontes são as da reserva (/reserva/); o que a tela mostra e faz está em
+   /assets/painel.js. Página sem link em nenhum lugar do site e fora do Google. */
+:root{
+  --canvas:#0B0705; --panel:#150F0A; --panel-2:#1E150D;
+  --accent:#E3B23C; --accent-2:#F2C65A; --ember:#C2410C;
+  --ink:#F6F1E6; --ink-2:#B9AC98;
+  --line:rgba(227,178,60,.18); --line-strong:rgba(227,178,60,.42);
+  --display:'Prata',Georgia,serif; --body:'DM Sans',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --ease:cubic-bezier(.4,0,.2,1);
+  /* só do painel: certo e errado (sempre com a palavra ao lado) e a barra de ocupação.
+     Dourado = site; cinza = TagMe; dourado riscado = segurando. Par conferido no validador
+     de cores para daltônicos na superfície #150F0A (ΔE 19,6). */
+  --certo:#8FCB7A; --alerta:#FFA07A; --b-site:#E3B23C; --b-tagme:#8C8272; --b-vazio:#3A2D1C;
+  --topo:4.5rem; --pe:3.75rem;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-padding:calc(var(--topo) + .75rem) 0 calc(var(--pe) + 1rem);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 1.0625rem/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+.app{max-width:36rem;margin:0 auto;padding:0 1rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+h1,h2{font:400 1.55rem/1.2 var(--display);margin:0}
+h1:focus,h2:focus{outline:none}
+h3{font:700 1.0625rem/1.35 var(--body);margin:0}
+p{margin:0}
+a{color:var(--accent)}
+.peq{font-size:.9375rem;color:var(--ink-2);line-height:1.45}
+.num{font-variant-numeric:tabular-nums}
+.cod{font-family:var(--mono);font-size:.95em;white-space:nowrap}
+.so-leitor{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* botões: 48 px no mínimo, largura do dedo */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.6rem 1.1rem;border-radius:12px;
+  border:1px solid var(--line-strong);background:none;color:var(--ink);font:700 1.0625rem/1.2 var(--body);text-align:center;text-decoration:none;cursor:pointer;
+  transition:background .15s var(--ease),border-color .15s var(--ease);touch-action:manipulation}
+.btn:hover{border-color:var(--accent)}
+.btn:active{background:var(--panel-2)}
+.btn--cheio{background:var(--accent);border-color:var(--accent);color:var(--canvas)}
+.btn--cheio:hover,.btn--cheio:active{background:var(--accent-2);border-color:var(--accent-2)}
+.btn--perigo{background:var(--ember);border-color:var(--ember);color:#fff}
+.btn--perigo:hover,.btn--perigo:active{background:#A83509;border-color:#A83509}
+.btn--perigo:focus-visible{outline-color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn--largo{width:100%}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.9rem}
+.botoes > :only-child,.botoes > .inteiro,.botoes.impar > :first-child{grid-column:1 / -1}
+.botoes .btn{padding:.55rem .5rem;font-size:1rem}
+.link{background:none;border:0;min-height:3rem;padding:.4rem 0;color:var(--accent);font:500 1.0625rem/1.3 var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+
+/* campos */
+.fld{display:block;margin-top:.9rem}
+.fld > span{display:block;font-weight:500;margin-bottom:.35rem}
+.fld input,.fld select,.mais input{width:100%;min-width:0;min-height:3rem;background:var(--panel);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);
+  font:400 1.0625rem/1.3 var(--body);padding:.6rem .8rem}
+.fld input[type=date],.fld input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}   /* no iPhone o campo de data passava da borda */
+.fld input:focus,.fld select:focus,.mais input:focus{border-color:var(--accent)}
+.fld [aria-invalid="true"]{border-color:var(--alerta)}
+.fld small{display:block;margin-top:.3rem;font-size:.9375rem;color:var(--ink-2)}
+.dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .7rem;align-items:end}
+.erro{color:var(--alerta);font-weight:500;margin-top:.7rem}
+.erro:empty{display:none}
+
+/* entrar */
+.entrada{padding-top:clamp(1.5rem,8vh,5rem);padding-bottom:3rem;max-width:26rem}
+.entrada img{display:block;width:auto;height:84px;margin:0 0 1.4rem}
+.entrada .btn{margin-top:1.1rem}
+.entrada .peq{margin-top:.5rem}
+.ver{display:flex;align-items:center;gap:.6rem;min-height:3rem;cursor:pointer}
+.ver input,.marca-op input{width:1.35rem;height:1.35rem;margin:0;accent-color:var(--accent);flex:none}
+
+/* barra fixa: o site está vendendo ou não, sempre à vista */
+.topo{position:sticky;top:0;z-index:10;background:var(--canvas);border-bottom:1px solid var(--line-strong);padding-top:env(safe-area-inset-top)}
+.topo__in{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:var(--topo)}
+.estado{display:flex;align-items:center;gap:.7rem;min-width:0}
+.estado b{display:block;font-size:1.1875rem;line-height:1.2}
+.estado span{display:block;font-size:.9375rem;line-height:1.3;color:var(--ink-2)}
+.luz{flex:none;width:14px;height:14px;border-radius:50%;background:var(--certo)}
+.topo[data-estado="pausado"]{border-bottom-color:var(--ember);background:#1D0E07}
+.topo[data-estado="pausado"] .luz{background:none;border:4px solid var(--alerta)}
+.topo[data-estado="parado"] .luz{background:none;border:2px solid var(--ink-2)}
+.topo .btn{flex:none;padding:.6rem .95rem}
+
+/* atalhos no pé: cada bloco a um toque, sem rolar 14 dias para chegar na busca */
+.atalhos{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:1px solid var(--line-strong);padding-bottom:env(safe-area-inset-bottom)}
+.atalhos div{max-width:36rem;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);min-height:var(--pe)}
+.atalhos a{display:flex;align-items:center;justify-content:center;gap:.3rem;color:var(--ink);text-decoration:none;font-weight:500;font-size:.9375rem;min-width:0}
+.atalhos a:focus-visible{outline-offset:-4px}
+.atalhos a:active{background:var(--panel-2)}
+.atalhos b{min-width:1.45rem;height:1.45rem;padding:0 .35rem;border-radius:999px;background:var(--accent);color:var(--canvas);font-size:.875rem;line-height:1.45rem;text-align:center}
+
+#painel main{padding-bottom:calc(var(--pe) + 2.5rem + env(safe-area-inset-bottom))}
+section{padding:1.6rem 0 1.7rem;border-top:1px solid var(--line)}
+#atencao{border-top:0;padding-bottom:.4rem}
+#hoje{border-top:0}
+.sub{color:var(--ink-2);margin-top:.35rem}
+
+/* avisos e cartões */
+.faixa{border:1px dashed var(--line-strong);border-radius:12px;padding:.8rem .95rem;margin-top:1rem;color:var(--ink-2)}
+.faixa b{color:var(--ink)}
+.faixa--alerta{border:1.5px solid var(--ember);background:rgba(194,65,12,.13);color:var(--ink)}
+.cartao{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:1rem;margin-top:.8rem}
+.cartao--alerta{border:1.5px solid var(--ember)}
+.cartao h3 + p,.cartao p + p{margin-top:.3rem}
+.passos{margin:.7rem 0 0;padding:0;list-style:none;counter-reset:p;display:grid;gap:.9rem}
+.passos li{counter-increment:p;display:grid;grid-template-columns:1.6rem 1fr;gap:.2rem .5rem}
+.passos li::before{content:counter(p);font:700 1.0625rem/1.5 var(--mono);color:var(--accent)}
+.passos .link{grid-column:2;justify-self:start}
+.vazio{color:var(--ink-2);margin-top:.8rem}
+.carregando{color:var(--ink-2);padding:3rem 0;text-align:center}
+
+/* ocupação: barra e número, sempre juntos */
+.rz__n{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-top:.15rem}
+.rz__n span{white-space:nowrap}
+.rz__n b{font-size:2.5rem;line-height:1.1;letter-spacing:-.01em}
+.rz__n .resta b{font-size:1.5rem}
+.ocup{display:flex;gap:2px;height:10px;margin:.6rem 0 .7rem;border-radius:5px;overflow:hidden;background:var(--b-vazio)}
+.ocup i{display:block;height:100%;min-width:3px}
+.ocup .s,.leg .s::before{background:var(--b-site)}
+.ocup .t,.leg .t::before{background:var(--b-tagme)}
+.ocup .g,.leg .g::before{background:repeating-linear-gradient(135deg,var(--b-site) 0 2px,#4A3714 2px 5px)}
+.leg{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.15rem 1.1rem}
+.leg li{white-space:nowrap}
+.leg li::before{content:"";display:inline-block;width:.8rem;height:.8rem;border-radius:3px;margin-right:.45rem;vertical-align:-.05em}
+.leg li.sem::before{background:none;border:1px dashed var(--ink-2)}
+.tag{display:inline-block;border:1px solid var(--line-strong);border-radius:999px;padding:.1rem .6rem;font-size:.9375rem;line-height:1.45;font-weight:500;white-space:nowrap}
+.tag--alerta{border-color:var(--ember);color:var(--alerta)}
+.tag--certo{border-color:var(--certo);color:var(--certo)}
+
+/* pistas por hora */
+.pistas{list-style:none;margin:.6rem 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
+.pistas li{border:1px solid var(--line);border-radius:10px;padding:.45rem 0;text-align:center;line-height:1.25}
+.pistas span{display:block;font-size:.9375rem;color:var(--ink-2)}
+.pistas b{display:block;font-size:1.0625rem;white-space:nowrap}
+.pistas .cheia{border-color:var(--ember)}
+.pistas .cheia b{color:var(--alerta)}
+
+/* próximos dias: uma linha por dia, os dois rodízios sempre na mesma coluna */
+.sobe,.det > h3.sobe{margin-top:1.2rem}
+.sobe-pouco{margin-top:.6rem}
+.mes{margin:1.4rem 0 .2rem;font:500 .9375rem/1.3 var(--mono);color:var(--accent)}
+.dia{border-top:1px solid var(--line)}
+.mes + .dia{border-top:0}
+.dia__b{display:block;width:100%;min-height:3rem;padding:.75rem 0 .85rem;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.dia__l{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.dia__l b{font-size:1.125rem}
+.dia__l > span:last-child{display:flex;align-items:center;gap:.55rem;color:var(--ink-2);font-size:.9375rem;white-space:nowrap}
+.dia__b svg{width:1rem;height:1rem;flex:none;color:var(--accent);transition:transform .2s var(--ease)}
+.dia__b[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dia--casa .dia__b{padding:.5rem 0;color:var(--ink-2)}
+.dia--casa .dia__l b{font-weight:500;font-size:1.0625rem}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-top:.4rem}
+.par span{display:block;font-size:.9375rem;line-height:1.35;color:var(--ink-2)}
+.par strong{color:var(--ink);font-size:1.0625rem}
+.par .ocup{height:6px;margin:.35rem 0 0;border-radius:3px}
+.det{padding:.1rem 0 1.4rem}
+.det > h3{margin-top:1.3rem}
+
+/* reserva */
+.res{border:1px solid var(--line);background:var(--panel);border-radius:12px;margin-top:.7rem;padding:1rem}
+.res--alerta{border:1.5px solid var(--ember)}
+.res__n{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .8rem}
+.res__n b{font-size:1.1875rem;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.res p{margin-top:.25rem}
+.res .obs{margin-top:.6rem;border-left:3px solid var(--accent);padding:.1rem 0 .1rem .7rem;overflow-wrap:anywhere;white-space:pre-line}
+.res .aviso{margin-top:.6rem;color:var(--alerta);font-weight:500}
+.res .aviso--tit{margin:0 0 .5rem;font-weight:700}
+.par-links{display:flex;flex-wrap:wrap;gap:0 1.4rem;margin-top:.3rem}
+.par-links .link{font-size:1rem}
+details.guarda{margin-top:.8rem}
+details.guarda > summary{display:flex;align-items:center;justify-content:space-between;min-height:3rem;cursor:pointer;color:var(--ink-2)}
+details.guarda > summary svg{width:1rem;height:1rem;color:var(--accent);transition:transform .2s var(--ease)}
+details.guarda[open] > summary svg{transform:rotate(180deg)}
+details.res{padding:0}
+details.res > summary{list-style:none;cursor:pointer;padding:.8rem 1rem;min-height:3rem;display:block}
+details.res > summary::-webkit-details-marker{display:none}
+details.res > div{padding:0 1rem 1rem}
+details.res[open] > summary{padding-bottom:.2rem}
+
+/* caixa de confirmação: a pergunta rola, os botões ficam à vista */
+dialog{width:min(34rem,calc(100vw - 1.5rem));max-width:none;max-height:calc(100dvh - 1.5rem);padding:0;border:1px solid var(--line-strong);border-radius:16px;
+  background:var(--panel);color:var(--ink);overflow:hidden}
+dialog[open],dialog form{display:flex;flex-direction:column}
+dialog form{min-height:0;flex:0 1 auto}
+dialog::backdrop{background:rgba(5,3,2,.8)}
+.cx{padding:1.3rem 1.1rem 1.1rem;overflow:auto;overscroll-behavior:contain;flex:0 1 auto;min-height:0}
+.cx h2{font-size:1.45rem}
+.cx p{margin-top:.7rem}
+.cx p.peq{margin-top:.5rem}
+.cx .faixa{margin-top:.9rem}
+.cx__pe{flex:none;padding:.9rem 1.1rem 1.1rem;border-top:1px solid var(--line);display:grid;gap:.6rem}
+.cx ul.lista{margin:.7rem 0 0;padding:0 0 0 1.2rem;display:grid;gap:.35rem}
+.cx ul.lista li::marker{color:var(--accent)}
+.nota{border-left:3px solid var(--accent);padding-left:.8rem}
+.cx textarea{width:100%;margin-top:.8rem;background:var(--canvas);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);font:400 1rem/1.5 var(--body);padding:.7rem .8rem;resize:vertical}
+.cx .link{display:block}
+fieldset{border:0;margin:1rem 0 0;padding:0;min-width:0}
+legend{padding:0;font-weight:500;margin-bottom:.4rem}
+.ops{display:grid;gap:.5rem}
+.ops--lado{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ops--lado label:last-child:nth-child(odd){grid-column:1/-1}
+.ops label{display:flex;align-items:center;gap:.6rem;min-height:3rem;border:1px solid var(--line-strong);border-radius:10px;padding:.5rem .8rem;cursor:pointer;line-height:1.3}
+.ops input{width:1.25rem;height:1.25rem;margin:0;accent-color:var(--accent);flex:none}
+.ops label:has(input:checked){border-color:var(--accent);background:var(--panel-2)}
+.ops label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.mais{display:grid;grid-template-columns:4rem minmax(0,1fr) 4rem;gap:.5rem;margin-top:.8rem}
+.mais input{text-align:center;font-weight:700;font-size:1.35rem}
+.mais .btn{padding:.4rem}
+table{width:100%;border-collapse:collapse;margin-top:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:.5rem .3rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;line-height:1.3}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-weight:500;color:var(--ink-2);font-size:.9375rem}
+tbody th{font-weight:400}
+td small{display:block;font-size:.9375rem;color:var(--ink-2)}
+td b{font-size:1.125rem}
+
+/* recado depois de cada ação: fica até a próxima, porque ninguém lê correndo em 4 segundos */
+#recado{position:fixed;left:0;right:0;bottom:calc(var(--pe) + .7rem + env(safe-area-inset-bottom));z-index:11;padding:0 .75rem;pointer-events:none}
+#recado > div{pointer-events:auto;max-width:34rem;margin:0 auto;display:flex;align-items:center;gap:.3rem;border:1px solid var(--accent);border-radius:12px;background:var(--panel-2);
+  padding:.35rem .35rem .35rem 1rem;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#recado p{flex:1;min-width:0;padding:.4rem 0}
+#recado .btn{border-color:transparent;padding:.4rem .7rem;color:var(--accent)}
+#recado .x{width:3rem;color:var(--ink-2)}
+
+/* configuração */
+details.conf > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3rem}
+details.conf > summary::-webkit-details-marker{display:none}
+details.conf > summary svg{width:1.1rem;height:1.1rem;color:var(--accent);transition:transform .2s var(--ease)}
+details.conf[open] > summary svg{transform:rotate(180deg)}
+.conf h3{margin-top:1.4rem}
+.marca-op{display:grid;grid-template-columns:auto 1fr;gap:.7rem;align-items:start;min-height:3rem;margin-top:1.1rem;cursor:pointer}
+.sair{border-top:1px solid var(--line);padding-top:1.2rem;display:grid;gap:.4rem;justify-items:start}
+
+@media (max-width:22.6rem){ .pistas b{font-size:.9375rem} .atalhos a{font-size:.875rem} .topo .btn{padding:.6rem .7rem} .estado b{font-size:1.0625rem} }
+@media (min-width:48rem){ .app{max-width:40rem} .atalhos div{max-width:40rem} }
+@media (prefers-reduced-motion:reduce){ *{transition:none !important;scroll-behavior:auto !important} }
+@media (forced-colors:active){ .ocup{border:1px solid} .ocup .s{background:Highlight} .ocup .t{background:GrayText} }
+</style>
+
+<p class="app carregando" id="abrindo" role="status">Abrindo o painel.</p>
+
+<!-- 1. entrar: nada do painel existe na página antes de o servidor aceitar a senha -->
+<main class="app entrada" id="entrada" hidden>
+  <img src="/assets/logo-menu.webp" alt="Santo Strike Boliche e Gastronomia" width="280" height="224">
+  <h1 id="entradaTit" tabindex="-1">Painel da equipe</h1>
+  <p class="peq" id="entradaMsg" role="status"></p>
+  <button type="button" class="btn btn--cheio btn--largo" id="tentar" hidden>Tentar de novo</button>
+  <form id="formEntrar" novalidate>
+    <label class="fld"><span>Senha da equipe</span>
+      <input type="password" id="senha" name="senha" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="erroEntrar"></label>
+    <label class="ver"><input type="checkbox" id="verSenha"> <span>Mostrar a senha</span></label>
+    <p class="erro" id="erroEntrar" role="alert"></p>
+    <button type="submit" class="btn btn--cheio btn--largo" id="entrar">Entrar</button>
+  </form>
+</main>
+
+<!-- 2. painel: os blocos na ordem da rotina da casa -->
+<div id="painel" hidden>
+  <header class="topo" id="topo" data-estado="parado">
+    <div class="app topo__in">
+      <div class="estado"><i class="luz" aria-hidden="true"></i>
+        <p><b id="estadoTxt" role="status">Carregando</b><span id="estadoHora"></span></p></div>
+      <button type="button" class="btn" id="pausar" hidden></button>
+    </div>
+  </header>
+
+  <main class="app">
+    <h1 class="so-leitor" id="titulo" tabindex="-1">Painel da equipe do Santo Strike</h1>
+    <div id="faixas" aria-live="polite"></div>
+    <p class="carregando" id="carregando">Carregando a agenda.</p>
+    <div id="blocos" hidden>
+      <section id="atencao" aria-labelledby="tAtencao" hidden><h2 id="tAtencao" tabindex="-1">Atenção</h2><div id="atencaoC"></div></section>
+      <section id="hoje" aria-labelledby="tHoje"><h2 id="tHoje" tabindex="-1">Hoje</h2><div id="hojeC"></div></section>
+      <section id="lancar" aria-labelledby="tLancar"><h2 id="tLancar" tabindex="-1">Falta lançar no TagMe</h2><div id="lancarC"></div></section>
+      <section id="dias" aria-labelledby="tDias"><h2 id="tDias" tabindex="-1">Próximos dias</h2><div id="diasC"></div></section>
+      <section id="buscar" aria-labelledby="tBuscar"><h2 id="tBuscar" tabindex="-1">Buscar reserva</h2>
+        <form id="formBuscar" role="search" novalidate>
+          <label class="fld"><span>Nome, telefone ou código</span><input type="search" id="texto" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" maxlength="80"></label>
+          <div class="botoes"><button type="submit" class="btn btn--cheio" id="fazerBusca">Buscar</button><button type="button" class="btn" id="recentes">Últimas do site</button></div>
+        </form>
+        <p class="vazio" id="achadosTxt" role="status"></p>
+        <div id="achados"></div>
+      </section>
+      <section id="importar" aria-labelledby="tImportar"><h2 id="tImportar" tabindex="-1">Importar arquivo do TagMe</h2><div id="importarC"></div>
+        <input type="file" id="arquivo" hidden aria-label="Arquivo do TagMe"
+          accept=".csv,.xlsx,.xls,.txt,text/csv,text/comma-separated-values,text/plain,application/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream">
+      </section>
+      <section id="config"><details class="conf" id="conf"><summary><h2 id="tConfig">Configuração</h2>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></summary><div id="confCorpo"></div></details></section>
+      <div class="sair"><p class="peq">Terminou? Saia para ninguém mexer no painel por este aparelho.</p><button type="button" class="btn" id="sair">Sair do painel</button></div>
+    </div>
+  </main>
+
+  <nav class="atalhos" aria-label="Partes do painel" id="atalhos"><div>
+    <a href="#hoje">Hoje</a><a href="#lancar" id="irLancar">Lançar</a><a href="#dias">Dias</a><a href="#buscar">Buscar</a><a href="#importar">Importar</a>
+  </div></nav>
+</div>
+
+<div id="recado" role="status" aria-live="polite"></div>
+<dialog id="caixa" aria-labelledby="caixaTit"></dialog>
+
+<noscript><p class="app">O painel precisa de JavaScript ligado no navegador.</p></noscript>
+<script src="/assets/painel-importar.js"></script>
+<script src="/assets/painel.js"></script>
+</html>

@@ -3,8 +3,9 @@
 'use strict';
 const util = require('./util');
 const conexao = require('./conexao');
+const { relogio } = require('./agenda-base');
 
-const LIMITE_CORPO = 10 * 1024;
+const LIMITE_CORPO = 10 * 1024;       /* padrão; a rota pode pedir outro em `corpoMax` */
 
 function enviar(res, status, corpo, extra) {
   const txt = JSON.stringify(corpo);
@@ -18,14 +19,15 @@ function erro(status, codigo, mensagem, extra) {
   return { status: status, corpo: Object.assign({ ok: false, erro: codigo, mensagem: mensagem }, extra || {}) };
 }
 
-/* lê o corpo (limite de 10 KB). Na Vercel o corpo JSON já vem em req.body; no servidor local lemos o fluxo. */
-function lerCorpo(req) {
+/* lê o corpo até `max` bytes. Na Vercel o corpo JSON já vem em req.body; no servidor local lemos o fluxo. */
+function lerCorpo(req, max) {
+  const limite = max || LIMITE_CORPO;
   return new Promise(function (resolve, reject) {
     let pronto;
     try { pronto = req.body; } catch (e) { return reject(Object.assign(new Error('json invalido'), { codigo: 'dados_invalidos' })); }
     if (pronto !== undefined) {
       const txt = typeof pronto === 'string' ? pronto : Buffer.isBuffer(pronto) ? pronto.toString('utf8') : JSON.stringify(pronto);
-      if (Buffer.byteLength(txt) > LIMITE_CORPO) return reject(Object.assign(new Error('corpo grande demais'), { codigo: 'corpo_grande' }));
+      if (Buffer.byteLength(txt) > limite) return reject(Object.assign(new Error('corpo grande demais'), { codigo: 'corpo_grande' }));
       if (typeof pronto === 'string') { try { return resolve(JSON.parse(pronto)); } catch (e) { return reject(Object.assign(new Error('json invalido'), { codigo: 'dados_invalidos' })); } }
       return resolve(Buffer.isBuffer(pronto) ? null : pronto);
     }
@@ -33,7 +35,7 @@ function lerCorpo(req) {
     req.on('data', function (c) {
       if (estourou) return;
       tam += c.length;
-      if (tam > LIMITE_CORPO) { estourou = true; reject(Object.assign(new Error('corpo grande demais'), { codigo: 'corpo_grande' })); return; }
+      if (tam > limite) { estourou = true; reject(Object.assign(new Error('corpo grande demais'), { codigo: 'corpo_grande' })); return; }
       partes.push(c);
     });
     req.on('end', function () {
@@ -54,7 +56,7 @@ function enviarHtml(res, status, html, extra) {
   res.end(html);
 }
 
-/* opcoes: { metodos: ['POST'], limite: { max, janelaMs, nome }, lerCorpo: bool, semOrigem: bool, envCru: bool }
+/* opcoes: { metodos: ['POST'], limite: { max, janelaMs, nome }, lerCorpo: bool (GET nunca lê), corpoMax: bytes, semOrigem: bool, envCru: bool }
    envCru: a rota recebe process.env sem a conta conectada (as rotas da própria conexão). */
 function criarRota(funcao, opcoes) {
   const op = opcoes || {};
@@ -89,16 +91,17 @@ function criarRota(funcao, opcoes) {
         }
       }
       let corpo = null;
-      if (op.lerCorpo) {
-        try { corpo = await lerCorpo(req); }
+      if (op.lerCorpo && req.method !== 'GET') {
+        try { corpo = await lerCorpo(req, op.corpoMax); }
         catch (e) {
-          const r = e.codigo === 'corpo_grande' ? erro(413, 'corpo_grande', 'corpo acima de 10 KB') : erro(400, 'dados_invalidos', 'json invalido');
+          const r = e.codigo === 'corpo_grande' ? erro(413, 'corpo_grande', 'corpo acima de ' + Math.round((op.corpoMax || LIMITE_CORPO) / 1024) + ' KB') : erro(400, 'dados_invalidos', 'json invalido');
           return enviar(res, r.status, r.corpo);
         }
       }
       const url = new URL(req.url, 'http://x');
       const query = {}; url.searchParams.forEach(function (v, k) { query[k] = v; });
-      const r = await funcao({ metodo: req.method, corpo: corpo, query: query, headers: req.headers, ip: ip, host: host }, env, {});
+      const agora = relogio(env);          /* só com AGENDA_AGORA no modo memória; senão, a hora de verdade */
+      const r = await funcao({ metodo: req.method, corpo: corpo, query: query, headers: req.headers, ip: ip, host: host }, env, agora ? { agora: agora } : {});
       if (r.html != null) return enviarHtml(res, r.status, r.html, r.cabecalhos);
       return enviar(res, r.status, r.corpo, r.cabecalhos);
     } catch (e) {
