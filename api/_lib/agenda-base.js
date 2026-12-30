@@ -160,6 +160,7 @@ function avaliar(b, q, equipe) {
 }
 /* as próximas datas (até 3) em que o mesmo pedido cabe */
 function outrosDias(b, q) {
+  if (q.dia >= b.ate) return [];                         /* e nunca soma dias a uma data absurda, como 9999-12-31 */
   const l = [], de = q.dia < b.hoje ? b.hoje : cal.somarDias(q.dia, 1);
   for (let d = de; d <= b.ate && l.length < 3; d = cal.somarDias(d, 1)) if (!avaliar(b, Object.assign({}, q, { dia: d }))) l.push(d);
   return l;

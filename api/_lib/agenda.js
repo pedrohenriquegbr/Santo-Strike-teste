@@ -21,7 +21,8 @@ const reg = require('./agenda-registro');
 const pix = require('./agenda-pix');
 
 const TRAVA_MS = 20000, GRAVAR_ATE_MS = 14000, ESPERA_MS = 2000, ESPERA_CRIAR_MS = 7000;
-const NAO_PAGO_S = 72 * 3600, GUARDA_DIAS = 60;                          /* some 72 h depois se não pago; 60 dias depois da visita se pago */
+const NAO_PAGO_S = 72 * 3600, GUARDA_DIAS = 60;                          /* some 72 h depois de liberada, se não pago; 60 dias depois da visita se pago */
+const SEM_ACERTO_S = 7 * 86400;                                          /* ninguém perguntou ao Mercado Pago ainda: pode estar paga, então não some em 72 h */
 const MAX_FONE = 2, MAX_IP = 6, MAX_IP_LUGARES = 60;                     /* contra abuso: seguradas por telefone e por IP */
 const VARREDURA_MS = 2500;
 const cents = v => Math.round(Number(v) * 100 + 1e-6);
@@ -123,7 +124,7 @@ async function segurarCodigo(ctx, codigo, d, cobrar, t) {
         ['HSETNX', chave, 'seg', ctx.agora],
         ['HSET', chave, 'd', reg.fechar(ctx, codigo, dados), 'dia', q.dia, 'rec', rec, 'ate', ate, 'ref', reg.referenciaDe(ctx, codigo, d.tentativa), 'total', d.total,
           'tent', tent, 'imp', imp, 'conta', ctx.sim ? '' : pix.contaMP(ctx.env)],
-        ['EXPIRE', chave, NAO_PAGO_S],
+        ['EXPIRE', chave, SEM_ACERTO_S],
         ['HSET', ctx.k.seg, codigo, [q.dia, ate, fone, ip, lugares, rec].join('|')],
         ['HSET', ctx.k.dia(q.dia), codigo, ''], ['EXPIRE', ctx.k.dia(q.dia), guardaVisita(ctx, q.dia)]
       ].concat(ocupar(ctx, codigo, q.dia, rec, 'S')), codigo, q.dia), n = recusa(ctx, g.b, codigo, q, eu);
@@ -163,7 +164,16 @@ async function segurarCodigo(ctx, codigo, d, cobrar, t) {
   if (!c.corpo) return { erro: 'indisponivel' };
   if (c.pix && c.pix !== r.pix) {
     /* se esta gravação falhar, nada se perde: o Pix é achado pela referência, que já está no registro */
-    try { if (t.minha()) await ctx.cmd(['HSET', chave, 'pix', c.pix]); } catch (e) { util.log('agenda_pix_sem_numero', { codigo: codigo }, 'erro'); }
+    try { if (t.minha()) await ctx.cmd(['HSET', chave, 'pix', c.pix]); r.pix = c.pix; } catch (e) { util.log('agenda_pix_sem_numero', { codigo: codigo }, 'erro'); }
+  }
+  /* a equipe pode ter fechado o dia enquanto o Pix nascia, e não conseguiu mexer nesta reserva (a trava está aqui).
+     A pessoa ainda não viu o código: cancela o Pix antes de entregar */
+  const b = await base.ler(ctx), v = base.contas(b, q.dia);
+  if (!v.abre || v.fechado || (q.piso && v.r[q.piso].fechado)) {
+    const f = await soltarVaga(ctx, r, t, { equipe: true });
+    if (paga(f)) return { erro: 'ja_pago', r: f.r };
+    util.log('dia_fechou_no_meio', { codigo: codigo, dia: q.dia, incerto: !!f.incerto });
+    return f.incerto ? { erro: 'indisponivel' } : { erro: 'sem_vaga', motivo: 'dia_fechado', livres: null, hora: null, outrosDias: base.outrosDias(b, q) };
   }
   return { r: r, corpo: c.corpo };
 }
@@ -201,8 +211,12 @@ async function confirmarTravada(ctx, r, pg, t) {
   const chave = ctx.k.res(r.codigo), num = String(pg.id), devolvido = Number(pg.devolvido) || 0;
   exigirTrava(t);
   if (r.num && r.num !== num) {                           /* um segundo pagamento da mesma reserva: a equipe devolve */
-    if (r.alerta !== 'pago_duas_vezes') { await ctx.cmd(['HSET', chave, 'alerta', 'pago_duas_vezes']); util.log('pago_duas_vezes', { codigo: r.codigo, pagamento: num }, 'erro'); }
-    r.alerta = 'pago_duas_vezes';
+    const rep = reg.repetidos(r);
+    if (!rep.some(x => x.num === num)) {
+      Object.assign(r, { alerta: 'pago_duas_vezes', num2: reg.gravarRepetidos(rep.concat({ num: num, valor: pg.valor, pagoEm: pg.pagoEm || '' })) });
+      await ctx.cmd(['HSET', chave, 'alerta', r.alerta, 'num2', r.num2]);
+      util.log('pago_duas_vezes', { codigo: r.codigo, pagamento: num }, 'erro');
+    }
     return { estado: r.estado, r: r };
   }
   const total = r.total != null ? r.total : r.dados.total;
@@ -248,7 +262,7 @@ async function liberar(ctx, codigo, op) {
   try {
     const r = await lerRegistro(ctx, codigo);
     if (r) return await soltarVaga(ctx, r, t, o);
-    /* o registro já sumiu (72 h): a vaga dele ainda ocupava. O Pix valia 30 minutos, então pode soltar */
+    /* o registro já sumiu: a vaga dele ainda ocupava. O Pix valia 30 minutos, então pode soltar */
     if (o.orfa) await ctx.tx(desocupar(ctx, codigo, o.orfa.dia, o.orfa.rec).concat(tirarDasListas(ctx, codigo), [['HDEL', ctx.k.dia(o.orfa.dia), codigo]]));
     return { estado: 'liberada', r: null };
   } finally { await t.soltar(); }
@@ -266,7 +280,7 @@ async function soltarVaga(ctx, r, t, o) {
 }
 async function gravarLiberada(ctx, r, t) {
   exigirTrava(t);
-  const l = await ctx.tx([['HSET', ctx.k.res(r.codigo), 'lib', ctx.agora]].concat(desocupar(ctx, r.codigo, r.dia, r.rec), tirarDasListas(ctx, r.codigo), [['HDEL', ctx.k.dia(r.dia), r.codigo], ['HGETALL', ctx.k.res(r.codigo)]]));
+  const l = await ctx.tx([['HSET', ctx.k.res(r.codigo), 'lib', ctx.agora], ['EXPIRE', ctx.k.res(r.codigo), NAO_PAGO_S]].concat(desocupar(ctx, r.codigo, r.dia, r.rec), tirarDasListas(ctx, r.codigo), [['HDEL', ctx.k.dia(r.dia), r.codigo], ['HGETALL', ctx.k.res(r.codigo)]]));
   mudou(ctx);
   const f = reg.abrir(ctx, r.codigo, l[l.length - 1]);
   if (f && f.estado === 'confirmada') {                   /* não deveria acontecer com a trava; se acontecer, quem pagou fica com a vaga */
@@ -286,7 +300,7 @@ async function cancelarTravada(ctx, r, t, motivo, pg) {
   if (!campos.length) return { estado: r.estado, r: r };
   exigirTrava(t);
   const paga = pg || r.num, cmds = [['HSET', chave].concat(campos)].concat(desocupar(ctx, r.codigo, r.dia, r.rec), tirarDasListas(ctx, r.codigo));
-  if (paga) cmds.push(['EXPIRE', chave, guardaVisita(ctx, r.dia)]);
+  cmds.push(['EXPIRE', chave, paga ? guardaVisita(ctx, r.dia) : NAO_PAGO_S]);
   const l = await ctx.tx(cmds.concat(paga ? entrarNoDia(ctx, r, r.dia) : [['HSET', ctx.k.dia(r.dia), r.codigo, '']], [['HGETALL', chave]]));
   mudou(ctx);
   util.log('reserva_cancelada', { codigo: r.codigo, motivo: motivo });
@@ -302,9 +316,15 @@ async function estornar(ctx, codigo, pg) {
   if (!t) return { estado: 'conferindo', r: r0 };
   try {
     const r = await lerRegistro(ctx, codigo);
-    /* era o segundo pagamento da mesma reserva: devolver ele não mexe na vaga */
     exigirTrava(t);
-    if (r.num && r.num !== String(pg.id)) { await ctx.cmd(['HSET', ctx.k.res(codigo), 'alerta', '']); return { estado: r.estado, r: Object.assign(r, { alerta: '' }) }; }
+    const num = String(pg.id), rep = reg.repetidos(r), anotar = async (campos, resto) => {
+      await ctx.cmd(['HSET', ctx.k.res(codigo), 'alerta', resto.length ? 'pago_duas_vezes' : '', 'num2', reg.gravarRepetidos(resto)].concat(campos)); mudou(ctx);
+      const f = await lerRegistro(ctx, codigo); return { estado: f.estado, r: f };
+    };
+    /* era um pagamento a mais da mesma reserva: devolver ele não mexe na vaga. Aviso repetido de um que já saiu não muda nada */
+    if (r.num && r.num !== num) return rep.some(x => x.num === num) ? await anotar([], rep.filter(x => x.num !== num)) : { estado: r.estado, r: r };
+    /* devolveram o pagamento da reserva e outro continua pago: ele toma o lugar, também em reserva sem vaga ou cancelada */
+    if (r.num && rep.length) return await anotar(['num', rep[0].num, 'valor', rep[0].valor, 'pagoEm', rep[0].pagoEm || r.pagoEm, 'dev', 0], rep.slice(1));
     return await cancelarTravada(ctx, r, t, 'estorno', pg);
   } finally { await t.soltar(); }
 }

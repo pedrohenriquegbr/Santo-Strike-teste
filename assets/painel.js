@@ -384,8 +384,8 @@
   }
   /* o que a equipe precisa ver sem procurar, em palavras */
   function alertasDe(r) {
-    var l = [];
-    if (r.alerta === 'pago_duas_vezes') l.push('Pagou mais de uma vez. Confira no Mercado Pago e devolva o que sobrou.');
+    var l = [], rep = r.repetidos || [];
+    if (r.alerta === 'pago_duas_vezes') l.push('Pagou mais de uma vez. ' + (r.estado === 'cancelada' ? 'A reserva foi cancelada: confira no Mercado Pago e devolva todos.' : rep.length ? 'Devolva no Mercado Pago só ' + (rep.length > 1 ? 'os pagamentos ' : 'o pagamento ') + rep.join(' e ') + '. O ' + r.numero + ' é o desta reserva.' : 'Confira no Mercado Pago e devolva o que sobrou.'));
     if (r.alerta === 'valor_diferente') l.push('O valor pago é diferente do pedido. Confira no Mercado Pago.');
     if (r.alerta === 'devolvido_parcial' || (r.devolvido && r.estado === 'confirmada')) l.push('Parte do dinheiro já foi devolvida: ' + dinheiro(r.devolvido) + '.');
     if (r.acimaDaCota && r.estado === 'confirmada') l.push('Entrou acima da cota do site.');

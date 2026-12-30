@@ -41,9 +41,11 @@ function codigoDaReferencia(ref) { const m = REFERENCIA.exec(String(ref || ''));
 /* ---------- pedido ----------
    Confere o que o navegador mandou e devolve { pedido } normalizado, ou { erro }. O que só o DIA impede
    (passado, longe demais, kit no sábado) não é erro aqui: vira motivo em avaliar(). */
+const horaTorta = p => p.hora != null && typeof p.hora !== 'string';
 function preparar(bruto, hoje) {
   if (!bruto || typeof bruto !== 'object') return { erro: 'pedido ausente' };
   if (!cal.valido(bruto.data)) return { erro: 'data invalida' };
+  if (horaTorta(bruto)) return { erro: 'hora invalida' };
   const x = Object.assign({}, bruto), longe = bruto.data < hoje || cal.distancia(hoje, bruto.data) > 400;
   if (x.tipo === 'mesa') x.hora = HORA_RODIZIO;
   else if (x.tipo === 'pista' && !/^(18|19|20|21|22):00$/.test(String(x.hora))) return { erro: 'hora da pista invalida' };
@@ -138,11 +140,16 @@ const link = (ctx, r) => '/reserva/comprovante/?c=' + r.codigo + '&t=' + selo(ct
 const publica = (ctx, r, estado) => ({ estado: estado || r.estado, codigo: r.codigo, comprovante: link(ctx, r) });
 
 /* sem nome, telefone, e-mail nem observação: o link pode ser repassado */
+/* sem conseguir calcular, a página mostra só a frase: o comprovante nunca cai por causa disso */
+function noCaixa(r) { try { return r.dados.resto ? precos.noCaixa(r.dados.p, r.dia) : null; } catch (e) { util.log('caixa_falhou', { codigo: r.codigo, msg: String(e.message) }, 'erro'); return null; } }
+/* pagamentos a mais da mesma reserva, para a equipe devolver: 'numero|valor|pagoEm;…' no campo num2 */
+const repetidos = r => String(r.num2 || '').split(';').filter(Boolean).map(x => { const c = x.split('|'); return { num: c[0], valor: Number(c[1]) || 0, pagoEm: c[2] || '' }; });
+const gravarRepetidos = l => l.map(x => x.num + '|' + x.valor + '|' + x.pagoEm).join(';');
 function comprovante(ctx, r) {
   const d = r.dados, p = d.p;
   return { codigo: r.codigo, estado: r.estado, remarcada: !!r.mud, onde: onde(p), dia: r.dia, hora: horaDe(p), chegadaAte: p.piso && !p.exclusiva ? cal.chegadaAte(r.dia) : null,
     pessoas: pessoas(p), boliche: bolicheDe(p), kit: !!p.extras.kit, decor: !!d.det.decor, exclusiva: !!p.exclusiva, bariatricos: p.bari, criancas: p.c35 + p.c68 + p.bebes,
-    aniversario: !!p.aniv.on, pagaResto: !!d.resto, valorPago: Number(r.valor) || 0, numero: r.num || null, pagoEm: r.pagoEm || null };
+    aniversario: !!p.aniv.on, pagaResto: !!d.resto, caixa: noCaixa(r), valorPago: Number(r.valor) || 0, numero: r.num || null, pagoEm: r.pagoEm || null };
 }
 /* a reserva inteira, só para o painel. No modo memória (site público, senha conhecida), nome e telefone vão cortados,
    e um telefone escrito na observação também */
@@ -153,9 +160,9 @@ function doPainel(ctx, r) {
     dia: r.dia, hora: horaDe(p), tipo: p.tipo, piso: p.piso, onde: onde(p), pessoas: pessoas(p),
     grupo: { adultos: p.adultos, bari: p.bari, c35: p.c35, c68: p.c68, bebes: p.bebes }, boliche: bolicheDe(p), kit: !!p.extras.kit, decor: !!d.det.decor, exclusiva: !!p.exclusiva,
     aniv: p.aniv.on ? { dia: p.aniv.dia, mes: p.aniv.mes, quem: p.aniv.quem } : null, ocasiao: d.det.ocasiao || '', obs: memoria ? d.det.obs.replace(/\d[\d\s().-]{5,}\d/g, '*******') : d.det.obs, nome: nome, fone: fone,
-    linhas: d.linhas.map(l => ({ nome: l.nome, valor: l.valor })), valorPago: Number(r.valor) || 0, devolvido: Number(r.dev) || 0, numero: r.num || null, pagoEm: r.pagoEm || null,
+    linhas: d.linhas.map(l => ({ nome: l.nome, valor: l.valor })), valorPago: Number(r.valor) || 0, devolvido: Number(r.dev) || 0, numero: r.num || null, repetidos: repetidos(r).map(x => x.num), pagoEm: r.pagoEm || null,
     criadaEm: iso(r.seg), lancadaEm: iso(r.lanc), canceladaEm: iso(r.canc), motivoCancelamento: r.cancm || null };
 }
 
 module.exports = { ehCodigo, iso, resumo, codigoDe, referenciaDe, codigoDaReferencia, preparar, detalhes, pessoas, consulta, recursos, lerRecursos, encurtar, esticar,
-                   estadoDe, fechar, abrir, onde, link, lerSelo, publica, comprovante, doPainel };
+                   estadoDe, fechar, abrir, repetidos, gravarRepetidos, onde, link, lerSelo, publica, comprovante, doPainel };

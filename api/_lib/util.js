@@ -7,7 +7,7 @@ const crypto = require('crypto');
    Nunca grava telefone inteiro, token, e-mail, nome, observação, IP, cookie ou chave.
    Só os 4 últimos dígitos do telefone. */
 const PROIBIDOS = /^(t|token|access_token|authorization|email|nome|segredo|secret|senha|password|copiaecola|qr|ref|id_reserva|reserva_id|obs|observacao|ip|cookie|sessao|comprovante|linhas|texto|cliente|detalhes|pedido|corpo|itens|telefone|celular|cpf)$/i;
-function fone4(v) { const d = String(v == null ? '' : v).replace(/\D/g, ''); return d ? '***' + d.slice(-4) : undefined; }
+function fone4(v) { const d = soDigitos(v); return d ? '***' + d.slice(-4) : undefined; }
 function log(evento, campos, nivel) {
   const o = { t: new Date().toISOString(), evento: evento };
   Object.keys(campos || {}).forEach(function (k) {
@@ -20,7 +20,7 @@ function log(evento, campos, nivel) {
 }
 
 /* ---------- telefone ---------- */
-function soDigitos(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+function soDigitos(v) { return typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\D/g, '') : ''; }
 /* 10 a 11 dígitos nacionais (DDD + número), com ou sem 55. Devolve null se não parece telefone. */
 function normalizarFone(v) {
   let d = soDigitos(v);

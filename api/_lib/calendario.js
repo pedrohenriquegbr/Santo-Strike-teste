@@ -23,8 +23,8 @@ const diaSemana = dia => new Date(utc(dia)).getUTCDay();       /* 0 = domingo */
 const mesDe = dia => dia.slice(0, 7);
 /* os meses ('AAAA-MM') que um período toca: 60 dias podem tocar até quatro */
 function meses(de, ate) {
-  const l = [];
-  for (let m = mesDe(de); m <= mesDe(ate); m = mesDe(somarDias(m + '-01', 32))) l.push(m);
+  const l = [], n = dia => Number(dia.slice(0, 4)) * 12 + Number(dia.slice(5, 7)) - 1;      /* conta em número: depois de 9999-12 o texto da data muda de forma */
+  for (let i = n(de), fim = n(ate); i <= fim; i++) l.push(String(Math.floor(i / 12)).padStart(4, '0') + '-' + String(i % 12 + 1).padStart(2, '0'));
   return l;
 }
 

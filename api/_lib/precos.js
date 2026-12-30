@@ -122,6 +122,11 @@ function validarPedido(pedido, hojeSP) {
 
 /* ---------- cálculo (espelho do agora()/total() da página) ---------- */
 function calcular(pedido, hojeSP) {
+  var c = conta(pedido, hojeSP);
+  if (!(c.total > 0)) { var e = new Error('total zerado'); e.codigo = 'dados_invalidos'; throw e; }
+  return { linhas: c.linhas, total: c.total, descricao: c.descricao, pagaResto: c.pagaResto, caixa: c.caixa };
+}
+function conta(pedido, hojeSP) {
   var v = validarPedido(pedido, hojeSP);
   if (!v.ok) { var e = new Error(v.mensagem); e.codigo = 'dados_invalidos'; throw e; }
   var st = v.p, d = v.data, hoje = v.hoje;
@@ -209,12 +214,50 @@ function calcular(pedido, hojeSP) {
   if (!avulso && st.kit) out.push({ nome: (st.kit > 1 ? st.kit + '× ' : '') + KIT.nome, valor: KIT.preco * st.kit, extra: true });
 
   var total = arred(out.reduce(function (s, i) { return s + i.valor; }, 0));
-  if (!(total > 0)) { var e2 = new Error('total zerado'); e2.codigo = 'dados_invalidos'; throw e2; }
   var descricao = out.length === 1 ? out[0].nome : ('Reserva Santo Strike: ' + out.map(function (l) { return l.nome; }).join('; '));
   if (descricao.length > 240) descricao = descricao.slice(0, 237) + '...';
   /* sobra algo para pagar no caixa, no dia? (o restante, as crianças ou o aniversariante com desconto) */
   var pagaResto = comRodizio && (!pagaTudo() || st.c35 + st.c68 > 0 || anivComDesconto());
-  return { linhas: out, total: total, descricao: descricao, pagaResto: pagaResto };
+  return { linhas: out, total: total, descricao: descricao, pagaResto: pagaResto, caixa: comRodizio ? caixa() : null, tudo: pagaTudo(), sinal: comRodizio ? rodiziosDoSinal() : 0,
+           antecipaveis: comRodizio ? qtdAntecipaveis() : 0, desconto: anivComDesconto(), quem: st.aniv.on ? quemAniv() : '', inteira: comRodizio ? textoAdulto() : '' };
+
+  function textoAdulto() { return moeda(valorDia()) + ' em dinheiro ou ' + moeda(valorDia('maquina')) + ' na maquininha'; }
+  /* o que fica para o caixa, por tipo de pessoa: os mesmos textos de restanteNoCaixa() da página.
+     restante = parte dos rodízios já foi paga no Pix, e os valores são de quem ainda não pagou */
+  function caixa() {
+    if (!pagaResto) return null;
+    var resto = !pagaTudo(), cr = TABELA[st.piso].crianca, l = [];
+    if (resto) l.push({ quem: 'Adulto', valor: textoAdulto() });
+    if (st.c35) l.push({ quem: 'Criança de 3 a 5 anos', valor: moeda(cr.c35) });
+    if (st.c68) l.push({ quem: 'Criança de 6 a 8 anos', valor: moeda(cr.c68) });
+    if (resto && st.bari) l.push({ quem: 'Bariátrico', valor: 'com 30% de desconto' });
+    if (anivComDesconto()) l.push({ quem: 'Aniversariante', valor: anivRegra() === 'gratis' ? 'não paga' : '50% de desconto' });
+    return { restante: resto, linhas: l };
+  }
+}
+
+/* o que falta pagar no caixa, no dia da visita, de uma reserva já paga no Pix. Se a equipe mudou a data, quem está
+   coberto é decidido pela data em que pagou; os preços e a regra do aniversário são os do dia novo. */
+function noCaixa(p, dia) {
+  var limpo = function (data) { return Object.assign({}, p, { data: data, extras: { kit: 0 } }); };
+  var pagou = conta(limpo(p.data), p.data);
+  if (dia === p.data) return pagou.caixa;
+  var novo = conta(limpo(dia), dia), adulto = pagou.quem === 'adultos' || pagou.quem === 'bari';
+  var tem = function (q) { return function (x) { return x.quem.indexOf(q) === 0; }; }, l = (novo.caixa ? novo.caixa.linhas : []), criancas = l.filter(tem('Criança'));
+  var doAniv = l.filter(tem('Aniversariante'));
+  if (pagou.tudo) {
+    /* o Pix cobriu todos os adultos, menos o aniversariante que tinha desconto na data antiga */
+    if (adulto && !pagou.desconto) doAniv = [];
+    else if (adulto && !novo.desconto) doAniv = [{ quem: 'Aniversariante', valor: pagou.quem === 'bari' ? 'com 30% de desconto' : novo.inteira }];
+    return { restante: false, linhas: criancas.concat(doAniv) };
+  }
+  var falta = novo.antecipaveis > pagou.sinal;
+  return { restante: falta, linhas: (falta ? textoFalta() : criancas).concat(doAniv) };
+
+  function textoFalta() {
+    var a = [{ quem: 'Adulto', valor: novo.inteira }].concat(criancas);
+    return p.bari ? a.concat({ quem: 'Bariátrico', valor: 'com 30% de desconto' }) : a;
+  }
 }
 
 /* ---------- sinal de uma reserva que já existe no TagMe ---------- */
@@ -235,5 +278,5 @@ function validarDiaFuturo(dia, hojeSP) {
   return !!c && !!h && c.n >= h.n && c.n - h.n <= 400;
 }
 
-module.exports = { calcular: calcular, sinalTagme: sinalTagme, validarPedido: validarPedido, parseData: parseData, validarDiaFuturo: validarDiaFuturo,
+module.exports = { calcular: calcular, noCaixa: noCaixa, sinalTagme: sinalTagme, validarPedido: validarPedido, parseData: parseData, validarDiaFuturo: validarDiaFuturo,
                    TABELA: TABELA, arred: arred, feriado: feriado };

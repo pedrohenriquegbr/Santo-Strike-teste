@@ -356,7 +356,8 @@ details.artes img{border-radius:10px;border:1px solid var(--line);width:100%;hei
 #avancar[aria-disabled="true"]{opacity:.75;cursor:progress}
 /* tela 8: um texto e os botões do estado */
 .au{text-align:left;margin:0 0 1.2rem}
-.au-txt{font-size:1.02rem;line-height:1.55;color:var(--ink)}
+.au-txt{font-size:1.02rem;line-height:1.55;color:var(--ink);text-align:center;text-wrap:pretty}
+.au-txt ol,.au-txt ul{text-align:left}
 .au-txt p{margin:0 0 .6rem}
 .au-txt p:last-child{margin-bottom:0}
 .au-txt b{font-weight:700;color:var(--accent)}
@@ -378,6 +379,8 @@ details.artes img{border-radius:10px;border:1px solid var(--line);width:100%;hei
 .pe a{color:var(--ink-2)}
 
 /* rodapé fixo */
+/* com o teclado, o campo em foco não fica atrás da barra de baixo */
+html{scroll-padding-bottom:7rem}
 .rodape{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--canvas) 72%,transparent);
   padding:1rem 1.1rem 1.3rem}
 .rodape__in{max-width:27.8rem;margin:0 auto;display:flex;gap:.6rem;align-items:center}
@@ -400,7 +403,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
 @media (max-width:359px){
   .tab-sinal li span:last-child{white-space:normal;text-align:right}
   .btn{padding:1rem 1.1rem}
-  .btn--fantasma{padding:1rem .85rem}
+  .btn--fantasma{padding:1rem .85rem;min-width:44px}
 }
 /* o aviso do rodapé fica numa faixa própria, senão passa por cima do texto */
 #erroGeral{min-height:0;background:var(--panel);border:1px solid var(--ember);border-radius:10px;
@@ -492,9 +495,9 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       o número reservado; pessoas além dessa quantidade seguem a fila de espera e as regras de tolerância, sem prioridade.</div>
     <div class="conta">
       <div><b id="rotAdultos">Adultos</b><span id="vAdulto">R$ 54,99 cada</span></div>
-      <div class="pm"><button type="button" data-qtd="adultos" data-d="-1" aria-label="Menos um">&minus;</button>
+      <div class="pm"><button type="button" data-qtd="adultos" data-d="-1" aria-label="Menos um adulto">&minus;</button>
         <output id="qAdultos">2</output>
-        <button type="button" data-qtd="adultos" data-d="1" aria-label="Mais um">+</button></div>
+        <button type="button" data-qtd="adultos" data-d="1" aria-label="Mais um adulto">+</button></div>
     </div>
     <div class="conta caixa-rodizio">
       <div><b>Bariátricos</b><span id="vBari">30% de desconto, com comprovação</span></div>
@@ -1313,11 +1316,16 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     st.extras[id] = v;
     $('q_' + id).textContent = v;
     atualizar();
+    salvarRascunho();
   });
 
   /* ---------- tela ---------- */
   function mostra(sel, sim){ [].forEach.call(document.querySelectorAll(sel), function(el){ el.hidden = !sim; }); }
 
+  function rotuloAdultos(rotulo, um){
+    $('rotAdultos').textContent = rotulo;
+    [['-1', 'Menos '], ['1', 'Mais ']].forEach(function(x){ document.querySelector('button[data-qtd="adultos"][data-d="' + x[0] + '"]').setAttribute('aria-label', x[1] + um); });
+  }
   function atualizar(){
     pintarModo();
     var d = st.data, rod = comRodizio(), promo = usaPromo();
@@ -1337,7 +1345,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     sq.value = st.aniv.quem;
     if (rod){
       var cheio = valorDia(d), va = promo ? TABELA[1].terQui.promo : cheio, cr = TABELA[st.piso].crianca;
-      $('rotAdultos').textContent = 'Adultos';
+      rotuloAdultos('Adultos', 'um adulto');
       $('vAdulto').textContent = moeda(va) + ' cada' + (promo ? ' · promoção' : '');
       $('vBari').textContent = moeda(Math.min(va, arred(cheio * 0.7))) + ' cada · 30% de desconto';
       $('vCrianca35').textContent = moeda(cr.c35) + ' cada';
@@ -1346,11 +1354,11 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
         ? 'Você escolhe aqui os lugares do rodízio e quantas pistas.'
         : 'Você escolhe aqui os lugares da reserva. Criança tem valor próprio, por idade.';
     } else if (avulso()){
-      $('rotAdultos').textContent = 'Jogadores';
+      rotuloAdultos('Jogadores', 'um jogador');
       $('vAdulto').textContent = 'Até 6 em cada pista';
       $('subPessoas').textContent = 'Quantas pessoas vão jogar e por quanto tempo.';
     } else {
-      $('rotAdultos').textContent = 'Pessoas';
+      rotuloAdultos('Pessoas', 'uma pessoa');
       $('vAdulto').textContent = 'Número aproximado, para o orçamento';
       $('subPessoas').textContent = 'A casa monta o orçamento com esse número.';
     }
@@ -1904,7 +1912,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       '<ol class="pixA-passos"><li>Toque em Pagar no Pix.</li><li>Pague no app do seu banco.</li><li>Volte aqui: o botão do WhatsApp libera sozinho.</li></ol>';
   }
   function pxRetomadaLinks(){
-    $('pixRetoma').hidden = false; $('pixOutraBox').hidden = false; $('voltar').hidden = true;
+    $('pixRetoma').hidden = false; $('pixOutraBox').hidden = false; semVoltar();
   }
 
   /* ---- estados ---- */
@@ -2057,7 +2065,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     pxZap(true, linkWhatsApp(pxMsgPaga()));
     $('enviarWpp').textContent = 'Enviar reserva paga pelo WhatsApp';
     $('pixDepoisLinks').hidden = false; $('pixDepois').hidden = false;
-    $('voltar').hidden = true;                       /* depois de pagar, mudar algo é com a equipe */
+    semVoltar();                                     /* depois de pagar, mudar algo é com a equipe */
     $('pcAjuda').hidden = NO_CELULAR;
     if (pixA.retomada) pxRetomadaLinks();
     window.scrollTo(0, 0);                           /* o "Pix recebido" e o número no alto da tela */
@@ -2103,7 +2111,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       t.innerHTML = 'Recebemos <b>' + moeda(x.valor) + '</b> do seu Pix, mas o total da reserva é <b>' + pxTotalTxt() + '</b>. Não pague de novo. ' +
         'Envie a solicitação pelo WhatsApp: a mensagem já vai com o número do pagamento, <b>' + pxEsc(x.numero) + '</b>.';
       alerta = 'O valor do Pix é diferente do total. Não pague de novo.';
-      $('voltar').hidden = true;
+      semVoltar();
       pixA.msgEspecial = pxMsgJaPago({ numero:x.numero, valor:x.valor, modo:x.modo, dif:true });
     } else if (motivo === 'jaPago'){
       titulo = 'Pix já recebido'; info = true; selo = 'ok';
@@ -2742,7 +2750,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   function auZapEquipe(assunto){
     var r = pixA.rec, x = r.resultado, c = r.codigo, L = [{
       pix:'Olá. Gerei o Pix da reserva ' + c + ' no site e quero falar com a equipe.',
-      semvaga:'Olá. Paguei o Pix da reserva ' + c + ' e o site avisou que o dia fechou. Quero trocar a data ou receber o dinheiro de volta.',
+      semvaga:'Olá. Paguei o Pix da reserva ' + c + ' e o site avisou que não há mais vaga. Quero trocar a data ou receber o dinheiro de volta.',
       conferindo:'Olá. Paguei o Pix da reserva ' + c + ' e o site ainda está conferindo a vaga.',
       cancelada:'Olá. Quero falar sobre a reserva ' + c + ', que aparece cancelada no site.',
       nao_apareceu:'Olá. Paguei o Pix da reserva ' + c + ' e o site não mostrou o pagamento.',
@@ -2777,7 +2785,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     if (o.nota) { $('pixMudou').textContent = o.nota; $('pixMudou').hidden = false; }
     if (o.pago){
       pxResumoPago(o.pago.valor);
-      $('voltar').hidden = true;                       /* depois de pagar, mudar algo é com a equipe */
+      semVoltar();                                     /* depois de pagar, mudar algo é com a equipe */
       $('pixRetoma').hidden = true; $('pixOutraBox').hidden = false;
     } else if (pixA.retomada) pxRetomadaLinks();
     window.scrollTo(0, 0);
@@ -2985,7 +2993,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   function auGuardou(){ if (pixA.rec) { pixA.rec.enviado = true; auSalvar(); } }
   function auPagoSemVaga(){
     var r = pixA.rec;
-    auTela({ modo:'aprovado', px:'semvaga', selo:'aviso', titulo:'Recebemos seu Pix, mas o dia fechou', codigo:r.codigo, modoPix:r.resultado.modo, pago:r.resultado, semNoDia:true, falar:true, alerta:true,
+    auTela({ modo:'aprovado', px:'semvaga', selo:'aviso', titulo:'Recebemos seu Pix, mas a vaga acabou', codigo:r.codigo, modoPix:r.resultado.modo, pago:r.resultado, semNoDia:true, falar:true, alerta:true,
       texto:'Sua reserva <b>não</b> está confirmada nesse dia. A equipe vai chamar você no WhatsApp para trocar a data ou devolver o dinheiro. Não pague de novo.',
       botoes:[{ texto:'Falar no WhatsApp', forte:true, href:auZapEquipe('semvaga'), aoTocar:auGuardou }] });
   }
@@ -3048,7 +3056,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     pixA.rec = g; pixA.retomada = true; pixA.avisoHoje = g.avisoHoje || '';
     st.tela = 7;
     telas.forEach(function(t){ t.classList.toggle('on', +t.getAttribute('data-tela') === 7); });
-    $('avancar').hidden = true; $('voltar').hidden = true;
+    $('avancar').hidden = true; semVoltar();
     $('codigoRes').textContent = g.codigo;
     $('resumoOk').innerHTML = g.resumo; $('noDiaOk').innerHTML = g.noDia; $('passoPagar').innerHTML = g.passoPagar;
     $('barra').style.transform = 'scaleX(1)'; $('passoNome').textContent = 'Pagamento'; if (g.passoNum) $('passoNum').textContent = g.passoNum;
@@ -3101,11 +3109,112 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
 
   if (VG) VG.aoMudar(agendaMudou);
 
+  /* ---------- o "voltar" do celular e a página recarregada ----------
+     Cada passo é uma entrada no histórico do navegador: o "voltar" do aparelho volta um passo, em vez de sair da
+     reserva. history.state.santo guarda os passos até aqui, um por entrada, ex.: [0,1,2].
+     O que a pessoa preencheu fica só nesta aba (sessionStorage), por até 2 h: recarregar não apaga nada. O aceite
+     do contrato nunca é guardado. Depois de pago, ou com um Pix retomado, o "voltar" sai da página. */
+  var CHAVE_RASCUNHO = 'santoRascunho', VALE_RASCUNHO = 2 * 3600000;
+  var nav = { pronto:false, espera:0, fim:false };
+  function trilha(){ var s = history.state; return s && s.santo && s.santo.length ? s.santo.slice() : null; }
+  function porTrilha(p, nova){ try { history[nova ? 'pushState' : 'replaceState']({ santo:p }, ''); } catch (e) {} }
+  function trocarTrilha(n){ var p = trilha() || [0]; p[p.length - 1] = n; porTrilha(p); }
+  function andar(d){
+    nav.espera = setTimeout(function(){ nav.espera = 0; }, 800);      /* o navegador avisa pelo popstate; sem aviso, segue a vida */
+    history.go(d);
+  }
+  function registrarPasso(n){
+    if (!nav.pronto || nav.espera) return;
+    var p = trilha() || [0], i = p.lastIndexOf(n);
+    if (nav.fim) trocarTrilha(7);
+    else if (i === p.length - 1) return;
+    else if (i >= 0) andar(i - p.length + 1);
+    else if (n < p[p.length - 1]) trocarTrilha(n);
+    else porTrilha(p.concat(n), true);
+  }
+  /* não dá mais para voltar um passo: a trilha vira uma entrada só */
+  function semVoltar(){
+    $('voltar').hidden = true;
+    nav.fim = true;
+    if (nav.pronto) recolherTrilha();
+  }
+  function recolherTrilha(){
+    apagarRascunho();
+    if (nav.espera) return;
+    var p = trilha() || [0];
+    if (p.length > 1) andar(1 - p.length); else trocarTrilha(7);
+  }
+  /* o primeiro passo, até `alvo`, em que falta alguma coisa (sem mexer na tela) */
+  function atePasso(alvo){
+    var a = ativas();
+    for (var i = 0; i < a.length && a[i] < alvo; i++){
+      if (a[i] === 5 ? !$('nome').value.trim() || $('fone').value.replace(/\D/g, '').length < 10 : valida(a[i])) return a[i];
+    }
+    return a.indexOf(alvo) < 0 ? a.filter(function(x){ return x < alvo; }).pop() : alvo;
+  }
+  addEventListener('popstate', function(){
+    var p = trilha(), alvo;
+    if (!p) return;
+    alvo = p[p.length - 1];
+    if (nav.espera) { clearTimeout(nav.espera); nav.espera = 0; if (alvo !== st.tela || nav.fim) registrarPasso(st.tela); return; }
+    if (nav.fim) { trocarTrilha(7); return; }
+    if (alvo === st.tela) return;
+    if (alvo > st.tela && atePasso(alvo) !== alvo) { registrarPasso(st.tela); return; }      /* "avançar" do navegador não pula o que falta */
+    /* com um Pix na tela, confere antes de sair: a tela fica, e quem volta é o pxSegurarVoltar */
+    if (st.tela === 7 && pxSegurarVoltar()) { porTrilha(p.concat(7), true); return; }
+    avisa('');
+    ir(alvo);
+  });
+
+  function apagarRascunho(){ try { sessionStorage.removeItem(CHAVE_RASCUNHO); } catch (e) {} }
+  function salvarRascunho(){
+    if (!nav.pronto || nav.fim) return;
+    var r = { v:1, em:Date.now(), data:st.data ? isoDe(st.data) : '', viu:au.viuGrupo };
+    ['tipo','piso','onde','hora','adultos','bari','c35','c68','bebes','pistas','horas','exclusiva','aniv','extras','decor'].forEach(function(k){ r[k] = st[k]; });
+    ['nome','fone','ocasiao','obs'].forEach(function(k){ r[k] = $(k).value; });
+    try { sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r)); } catch (e) {}
+  }
+  function lerRascunho(){
+    try {
+      var r = JSON.parse(sessionStorage.getItem(CHAVE_RASCUNHO) || 'null'), idade = r ? Math.abs(Date.now() - r.em) : 0;      /* o relógio do aparelho pode ter sido acertado para trás */
+      return r && r.v === 1 && idade < VALE_RASCUNHO && r.aniv && r.extras ? r : null;
+    } catch (e) { return null; }
+  }
+  function devolverRascunho(r){
+    var marcar = function(sel){ var i = document.querySelector(sel); if (i) i.checked = true; };
+    ['tipo','piso','onde','hora','adultos','bari','c35','c68','bebes','pistas','horas','exclusiva','aniv','extras','decor'].forEach(function(k){ st[k] = r[k]; });
+    st.data = r.data ? dataDe(r.data) : null;
+    marcar(st.tipo === 'mesa' ? '#onde input[data-piso="' + st.piso + '"]' : '#onde input[data-tipo="' + st.tipo + '"]');
+    if (st.tipo === 'pista') marcar('#comRodizio input[value="' + st.piso + '"]');
+    marcar('#pagamento input[value="' + (st.exclusiva ? 'tudo' : 'sinal') + '"]');
+    if (st.decor !== null) marcar('#decors input[value="' + (st.decor ? 1 : 0) + '"]');
+    $('temAniv').checked = !!st.aniv.on; $('anivDia').value = st.aniv.dia || ''; $('anivMes').value = st.aniv.mes || '';
+    ['nome','fone','ocasiao','obs'].forEach(function(k){ $(k).value = r[k] || ''; });
+    au.viuGrupo = !!r.viu;
+    montarDias(); montarHoras(); montarExtras();
+    /* sem a agenda, o calendário é o da página: o dia guardado precisa continuar nele */
+    if (st.data && !agendaManda() && !$('dias').querySelector('input[value="' + r.data + '"]')) { st.data = null; montarHoras(); }
+    atualizar();
+  }
+  /* roda uma vez, no fim da página */
+  function abrirTrilha(){
+    var p = trilha(), r = p && st.tela !== 7 ? lerRascunho() : null;
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    if (!p) porTrilha([st.tela]);
+    if (r) devolverRascunho(r);
+    nav.pronto = true;
+    if (nav.fim) recolherTrilha();
+    else if (r) { var n = atePasso(Math.min(6, p[p.length - 1])); if (n) ir(n); else registrarPasso(0); }
+    else { apagarRascunho(); if (p) trocarTrilha(st.tela); }
+    ['input','change'].forEach(function(e){ document.addEventListener(e, salvarRascunho); });
+  }
+
   /* ---------- navegação ---------- */
   function ir(n){
-    if (n !== 7) pxParar();          /* fase 2: fora da tela 8 o Pix não é consultado */
+    if (n !== 7) { pxParar(); nav.fim = false; }          /* fase 2: fora da tela 8 o Pix não é consultado */
     auSaiu(n);
     st.tela = n;
+    registrarPasso(n);
     telas.forEach(function(t){ t.classList.toggle('on', +t.getAttribute('data-tela') === n); });
     $('voltar').hidden = n === 0;
     $('avancar').hidden = n === 7;
@@ -3136,6 +3245,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     var h = document.querySelector('.tela.on h1');
     if (h && n > 0){ h.tabIndex = -1; h.focus({ preventScroll:true }); }
     if (n === 7) pxEntrar();
+    salvarRascunho();
   }
   /* anda pelas telas que valem para esta reserva */
   function vizinha(passo){
@@ -3234,6 +3344,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     if (k === 'bari' && !st.bari && !st.adultos) st.adultos = 1;
     ajustaPistas();
     atualizar();
+    salvarRascunho();
   });
 
   /* aniversariante */
@@ -3323,6 +3434,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
 
   /* fase 2: com um Pix desta reserva guardado neste aparelho, abre direto na tela 8 */
   pxRetomar();
+  abrirTrilha();
 })();
 </script>
 <script src="/assets/teste.js" defer></script>

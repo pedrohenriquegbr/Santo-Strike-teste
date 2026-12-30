@@ -85,6 +85,8 @@ h1:focus{outline:none}
 .linhas div:last-child{border-bottom:0;padding-bottom:0}
 .linhas dt{color:var(--ink-2);font-size:.92rem;line-height:1.45}
 .linhas dd{margin:0;font-size:.98rem;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+.caixa{margin:.35rem 0 0;padding:0;list-style:none;display:grid;gap:.3rem;font-weight:400}
+.caixa b{display:block;font-weight:500}
 .linhas .num{font-variant-numeric:tabular-nums}
 .leve{margin:0;font-size:1rem;line-height:1.5}
 .procure,.leve,.casa,.nova,.aviso__texto{text-wrap:pretty}
@@ -184,6 +186,12 @@ h1:focus{outline:none}
     return '<a class="pix-btn' + (forte ? '' : ' pix-btn--fantasma') + '" href="' + esc(href) + '"' + (fora ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + texto + '</a>';
   }
   function linha(rot, val, num){ return '<div><dt>' + rot + '</dt><dd' + (num ? ' class="num"' : '') + '>' + val + '</dd></div>'; }
+  /* quanto cada um paga na porta; sem os valores, só a frase */
+  function caixa(c){
+    var frase = 'Restante dos rodízios, pago por quem comparecer';
+    if (!c || !c.linhas || !c.linhas.length) return frase;
+    return (c.restante ? frase + ':' : '') + '<ul class="caixa">' + c.linhas.map(function(x){ return '<li><b>' + esc(x.quem) + '</b> ' + esc(x.valor) + '</li>'; }).join('') + '</ul>';
+  }
   function quando(r){ return semana(r.dia) + ', ' + diaMes(r.dia) + ', às ' + hora(r.hora); }
 
   /* troca o que está na tela, só se mudou; o leitor de tela ouve o resumo */
@@ -225,7 +233,7 @@ h1:focus{outline:none}
     if (r.kit) l += linha('Kit Festa', 'Reservado e pago junto no Pix');
     if (r.decor) l += linha('Decoração própria', 'O espaço não está garantido. Pergunte à equipe pelo WhatsApp.');
     if (r.valorPago) l += linha('Pago no Pix', PX.moeda(r.valorPago), true);
-    if (!avulso) l += linha('No caixa, no dia', r.pagaResto ? 'Restante dos rodízios, pago por quem comparecer' : 'Rodízios já pagos no Pix');
+    if (!avulso) l += linha('No caixa, no dia', r.pagaResto ? caixa(r.caixa) : 'Rodízios já pagos no Pix');
     var titulo = r.remarcada ? 'Reserva remarcada' : 'Reserva confirmada';
     var teste = PX.faixaTeste(modo, true) ? '<div class="teste">' + PX.faixaTeste(modo, true, 'Este comprovante não vale na porta.') + '</div>' : '';      /* no site oficial, vazio */
     mostrar(teste +
@@ -274,8 +282,8 @@ h1:focus{outline:none}
       aviso({ r:r, espera:true, titulo:'Falta o Pix desta reserva', texto:'A vaga está segurada, mas a reserva ainda não está confirmada. Se você acabou de pagar, espere um minuto e confira de novo.',
         botoes:DE_NOVO + botao(FALAR, zap(['Olá. Gerei o Pix da reserva ' + c + ' no site e quero falar com a equipe.']), false, true) });
     } else if (r.estado === 'sem_vaga'){
-      aviso({ r:r, pago:true, titulo:'Recebemos seu Pix, mas o dia fechou', texto:'Sua reserva não está confirmada nesse dia. A equipe vai chamar você no WhatsApp para trocar a data ou devolver o dinheiro. Não pague de novo.',
-        botoes:botao(FALAR, zap(['Olá. Paguei o Pix da reserva ' + c + ' e o site avisou que o dia fechou. Quero trocar a data ou receber o dinheiro de volta.', 'Reserva: ' + quando(r) + ', ' + pessoas(r.pessoas),
+      aviso({ r:r, pago:true, titulo:'Recebemos seu Pix, mas a vaga acabou', texto:'Sua reserva não está confirmada nesse dia. A equipe vai chamar você no WhatsApp para trocar a data ou devolver o dinheiro. Não pague de novo.',
+        botoes:botao(FALAR, zap(['Olá. Paguei o Pix da reserva ' + c + ' e o site avisou que não há mais vaga. Quero trocar a data ou receber o dinheiro de volta.', 'Reserva: ' + quando(r) + ', ' + pessoas(r.pessoas),
           'Valor pago: ' + PX.moeda(r.valorPago)].concat(r.numero ? ['Número do pagamento: ' + r.numero] : [])), true, true) });
     } else if (r.estado === 'liberada'){
       aviso({ r:r, titulo:'O prazo do Pix acabou', texto:'Não recebemos o pagamento e a vaga voltou para venda. Não pague o código antigo. Se você já pagou, fale com a equipe.',

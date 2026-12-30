@@ -39,12 +39,20 @@ function fora(e) {
   util.log('agenda_fora', { msg: String(e.message) }, 'erro');
   return erro(503, 'indisponivel', 'a agenda nao respondeu; tente de novo em instantes');
 }
+/* Pix de verdade sem a assinatura do aviso de pagamento: quem pagasse e fechasse a página ficaria sem confirmação.
+   Então o site não mostra vagas nem cobra; o painel e os comprovantes de quem já pagou continuam */
+function exigirAviso(env) {
+  if (util.modoMP(env) !== 'mp' || String(env.MP_WEBHOOK_SECRET || '').trim()) return;
+  util.log('agenda_indisponivel', { falta: 'MP_WEBHOOK_SECRET' }, 'erro');
+  throw Object.assign(new Error('agenda: falta MP_WEBHOOK_SECRET'), { tipo: 'agenda' });
+}
 const rota = (funcao, vender) => async (entrada, env, deps) => { try { return await funcao(await abrir(env, deps, vender), entrada, env); } catch (e) { return fora(e); } };
 
 /* ---------- GET e POST ?rota=vagas ---------- */
 const semAuto = motivo => ok({ auto: false, motivo: motivo });
 const vagas = rota(async (ctx, entrada, env) => {
   if (!ctx || !util.modoMP(env)) return semAuto('desligada');
+  exigirAviso(env);
   if (entrada.metodo === 'POST') return cabe(ctx, entrada.corpo);
   const g = calendarios[ctx.marca];
   if (ctx.modo === 'redis' && g && ctx.agora >= g.em && ctx.agora - g.em < CACHE_MS) return { status: 200, corpo: g.corpo };
@@ -95,6 +103,7 @@ function recusar(ctx, x) {
 async function criar(entrada, env, deps, d) {
   try {
     const ctx = await abrir(env, deps, true);
+    if (ctx) exigirAviso(env);
     return ctx ? await criarNaAgenda(ctx, entrada, d) : null;
   } catch (e) { return fora(e); }
 }
