@@ -509,8 +509,8 @@ a{color:inherit}
   font-size:.42em;font-weight:400;display:block;margin-top:.6rem;letter-spacing:.04em;line-height:1.4;
   background:none;-webkit-text-fill-color:var(--text-secondary);color:var(--text-secondary);
 }
-/* Os valores como no folder da casa: o dia, o preço do Pix da reserva (igual
-   ao dinheiro) em destaque e, embaixo, o da maquininha. */
+/* Os valores como nas artes da casa (31/12/2026): o dia, o preço em dinheiro
+   físico (com desconto) em destaque e, embaixo, Pix, débito e crédito. */
 .folder{margin-top:1.3rem}
 .folder__dia{margin:1.1rem 0 .45rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;
   text-transform:uppercase;color:var(--text-primary)}
@@ -527,6 +527,24 @@ a{color:inherit}
 .floor ul{list-style:none;padding:0;margin:1.5rem 0 0;display:grid;gap:.5rem}
 .floor ul li{display:flex;gap:.6rem;font-size:.94rem;color:var(--text-secondary);align-items:baseline}
 .floor ul li::before{content:"";flex:0 0 5px;height:5px;background:var(--accent);border-radius:50%;transform:translateY(-3px)}
+
+/* botão que abre a arte oficial da casa numa janela, sem poluir a página */
+.ver-arte{display:inline-flex;align-items:center;gap:.5rem;margin-top:1.1rem;padding:.55rem .95rem;
+  border:1px solid var(--line-strong);border-radius:999px;color:var(--accent);text-decoration:none;
+  font:500 .86rem/1.2 var(--body);transition:background .2s var(--ease),color .2s var(--ease)}
+.ver-arte:hover{background:var(--panel-2);color:var(--accent-hover)}
+.ver-arte:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ver-arte svg{width:16px;height:16px;flex:0 0 16px}
+.ver-arte--centro{display:flex;width:max-content;max-width:100%;margin:1.4rem auto 0}
+dialog.arte{padding:0;border:0;background:transparent;max-width:94vw;max-height:94vh;overflow:visible}
+dialog.arte::backdrop{background:rgba(12,7,4,.88)}
+dialog.arte img{display:block;width:auto;height:auto;max-width:94vw;max-height:86vh;border-radius:12px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.arte__fechar{position:absolute;top:-14px;right:-10px;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line-strong);background:var(--panel);color:var(--text-primary);font-size:1.4rem;line-height:1;cursor:pointer}
+.arte__fechar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.menu-bebidas + .menu-bebidas{margin-top:1.2rem}
+.menu-bebidas--mini .bebidas{max-width:420px}
 
 /* revelação no scroll */
 .rv{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out)}
@@ -1430,24 +1448,25 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:61;
           <p class="tag">Pizza e bufê</p>
           <h3>Rodízio Tradicional</h3>
           <p class="what">O bufê você se serve. A pizza vem até a sua mesa.</p>
-          <span class="price grad">R$&nbsp;54,99<small>No Pix da reserva, de terça a quinta</small></span>
-          <!-- valores do folder oficial: Pix no ato da reserva vale o mesmo que dinheiro -->
+          <span class="price grad">R$&nbsp;54,99<small>Em dinheiro físico, de segunda a quinta</small></span>
+          <!-- valores da arte "Rodízio Tradicional" (31/12/2026): dinheiro com desconto; Pix, débito e crédito sem desconto -->
           <div class="folder">
-            <p class="folder__dia">Terça a quinta<small>exceto feriado e véspera de feriado</small></p>
+            <p class="folder__dia">Segunda a quinta<small>exceto feriado e véspera de feriado</small></p>
             <p class="fv fv--promo"><b>49,99</b><span>Promoção especial pagando todos os rodízios no ato da reserva, com no mínimo 7 dias de antecedência</span></p>
-            <p class="fv"><b>54,99</b><span>Pix no ato da reserva ou dinheiro físico</span></p>
-            <p class="fv fv--maq"><b>59,99</b><span>Pix, débito e crédito na maquininha</span></p>
+            <p class="fv"><b>54,99</b><span>Dinheiro físico, com desconto</span></p>
+            <p class="fv fv--maq"><b>59,99</b><span>Pix, débito e crédito</span></p>
             <p class="folder__dia">Sexta e domingo<small>e também feriado e véspera de feriado</small></p>
-            <p class="fv"><b>59,99</b><span>Pix no ato da reserva ou dinheiro físico</span></p>
-            <p class="fv fv--maq"><b>64,99</b><span>Pix, débito e crédito na maquininha</span></p>
+            <p class="fv"><b>59,99</b><span>Dinheiro físico, com desconto</span></p>
+            <p class="fv fv--maq"><b>64,99</b><span>Pix, débito e crédito</span></p>
             <p class="folder__dia">Sábado</p>
-            <p class="fv"><b>64,99</b><span>Pix no ato da reserva ou dinheiro físico</span></p>
-            <p class="fv fv--maq"><b>69,99</b><span>Pix, débito e crédito na maquininha</span></p>
+            <p class="fv"><b>64,99</b><span>Dinheiro físico, com desconto</span></p>
+            <p class="fv fv--maq"><b>69,99</b><span>Pix, débito e crédito</span></p>
           </div>
+          <a class="ver-arte" href="/assets/catalogo/precos-tradicional-2026-12.webp" target="_blank" rel="noopener" data-arte="/assets/catalogo/precos-tradicional-2026-12.webp" data-alt="Tabela de preços oficial do Rodízio Tradicional"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Ver a tabela oficial</a>
           <ul>
             <li>Pizza servida na mesa, sem pedir</li>
             <li>Bufê quente e frio, você se serve</li>
-            <li>Até 2 anos grátis &middot; 3 a 5 anos R$&nbsp;19,99 &middot; 6 a 8 anos R$&nbsp;34,99</li>
+            <li>Até 2 anos grátis &middot; 3 a 5 anos R$&nbsp;29,99 &middot; 6 a 8 anos R$&nbsp;39,99</li>
             <li>Bariátricos têm 30% de desconto, com carteirinha</li>
           </ul>
         </article>
@@ -1458,26 +1477,27 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:61;
           <p class="tag">Churrasco, oriental e massas</p>
           <h3>Rodízio Fusion</h3>
           <p class="what">Outra experiência: churrasco na brasa, comida oriental e massas.</p>
-          <span class="price grad">R$&nbsp;69,99<small>No Pix da reserva, de terça a quinta</small></span>
+          <span class="price grad">R$&nbsp;69,99<small>Em dinheiro físico, de segunda a quinta</small></span>
           <div class="folder">
-            <p class="folder__dia">Terça a quinta<small>exceto feriado e véspera de feriado</small></p>
-            <p class="fv"><b>69,99</b><span>Pix no ato da reserva ou dinheiro físico</span></p>
-            <p class="fv fv--maq"><b>74,99</b><span>Pix, débito e crédito na maquininha</span></p>
+            <p class="folder__dia">Segunda a quinta<small>exceto feriado e véspera de feriado</small></p>
+            <p class="fv"><b>69,99</b><span>Dinheiro físico, com desconto</span></p>
+            <p class="fv fv--maq"><b>74,99</b><span>Pix, débito e crédito</span></p>
             <p class="folder__dia">Sexta a domingo<small>e também feriado e véspera de feriado</small></p>
-            <p class="fv"><b>79,99</b><span>Pix no ato da reserva ou dinheiro físico</span></p>
-            <p class="fv fv--maq"><b>84,99</b><span>Pix, débito e crédito na maquininha</span></p>
+            <p class="fv"><b>79,99</b><span>Dinheiro físico, com desconto</span></p>
+            <p class="fv fv--maq"><b>84,99</b><span>Pix, débito e crédito</span></p>
           </div>
+          <a class="ver-arte" href="/assets/catalogo/precos-fusion-2026-12.webp" target="_blank" rel="noopener" data-arte="/assets/catalogo/precos-fusion-2026-12.webp" data-alt="Tabela de preços oficial do Rodízio Fusion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Ver a tabela oficial</a>
           <ul>
             <li>Churrasco na brasa, comida oriental e pizza</li>
             <li>Bufê de massas, petiscos e sobremesas especiais</li>
-            <li>Até 2 anos grátis &middot; 3 a 5 anos R$&nbsp;24,99 &middot; 6 a 8 anos R$&nbsp;34,99</li>
+            <li>Até 2 anos grátis &middot; 3 a 5 anos R$&nbsp;29,99 &middot; 6 a 8 anos R$&nbsp;39,99</li>
             <li>Bariátricos têm 30% de desconto, com carteirinha</li>
             <li>Bebidas à parte, sem refil: <a href="#bebidas">veja os preços</a></li>
           </ul>
         </article>
       </div>
       <p class="fineprint rv">Aceitamos Pix, débito, crédito e dinheiro físico. Não aceitamos vale-refeição (VR). Para o valor
-        de criança, apresente RG ou certidão de nascimento; para o desconto de bariátrico, a carteirinha. Sem o documento,
+        de criança, é obrigatório apresentar o RG da criança; para o desconto de bariátrico, a carteirinha. Sem o documento,
         vale o valor de adulto. Quem entra no salão paga o rodízio. Preços diferenciados conforme a forma de pagamento, nos
         termos da Lei nº 13.455/2017.</p>
       <p class="fineprint rv"><b>Acessibilidade:</b> se alguém do grupo precisa de acessibilidade,
@@ -1500,8 +1520,8 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:61;
     <div class="wrap">
       <p class="kicker rv">Cardápio</p>
       <h2 class="rv">Rodízio é rodízio.<br>Sem pegadinha na conta.</h2>
-      <p class="lede rv">A comida do rodízio é à vontade. As bebidas são à parte,
-        e o preço de cada uma está aqui embaixo.</p>
+      <p class="lede rv">A comida do rodízio é à vontade. As bebidas, o sorvete e o açaí são à parte,
+        e o preço de cada um está aqui embaixo.</p>
 
       <div class="tabs rv" role="tablist" aria-label="Categorias do cardápio">
         <button class="tab is-on" role="tab" aria-selected="true" aria-controls="cat-pizza" id="tb-pizza">Pizza</button>
@@ -1514,7 +1534,6 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:61;
         <ul class="dishes">
           <li><span>Pizzas salgadas</span><em>à vontade</em></li>
           <li><span>Pizzas doces</span><em>à vontade</em></li>
-          <li><span>Pizzas premium</span><em>só no Fusion</em></li>
         </ul>
       </div>
       <div class="cat" id="cat-bufe" role="tabpanel" aria-labelledby="tb-bufe" hidden>
@@ -1523,21 +1542,39 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:61;
           <li><span>Arroz, feijão, batata frita, baião de dois e caldos</span><em>à vontade</em></li>
           <li><span>Macarrão, lasanha e panqueca</span><em>à vontade</em></li>
           <li><span>Saladas variadas</span><em>à vontade</em></li>
-          <li><span>Salgadinhos, dadinho de tapioca e frango a passarinho</span><em>à vontade</em></li>
+          <li><span>Salgadinhos, dadinho de tapioca e frango frito</span><em>à vontade</em></li>
           <li><span>Yakisoba</span><em>à vontade</em></li>
-          <li><span>Sobremesa, açaí e sorvete</span><em>todo dia</em></li>
-          <li><span>Churrasco misto, hamburguinho, hot roll cru e risoto de camarão</span><em>sáb. e dom.</em></li>
+          <li><span>Sobremesa simples</span><em>todo dia</em></li>
+          <li><span>Churrasco misto, hot roll cru, hot roll frito e camarão internacional</span><em>sáb. e dom.</em></li>
         </ul>
       </div>
       <div class="cat" id="cat-churrasco" role="tabpanel" aria-labelledby="tb-churrasco" hidden>
         <p class="cat__where">Rodízio Fusion</p>
         <ul class="dishes">
-          <li><span>Churrasco na brasa: carne, porco, frango, linguiça e coração</span><em>à vontade</em></li>
-          <li><span>Rodada especial: pastel, risoto de camarão e hamburguinho</span><em>à vontade</em></li>
+          <li><span>Churrasco na brasa: carne, carne de porco, frango, linguiça e coração</span><em>à vontade</em></li>
+          <li><span>Rodada especial: pastel e camarão internacional</span><em>à vontade</em></li>
           <li><span>Oriental: hot roll frito, hot roll cru e yakisoba</span><em>à vontade</em></li>
-          <li><span>Massas, saladas, petiscos e costelinha</span><em>à vontade</em></li>
-          <li><span>Sobremesas especiais, açaí e sorvete</span><em>à vontade</em></li>
+          <li><span>Massas variadas, lasanha, macarrão e molhos diversos</span><em>à vontade</em></li>
+          <li><span>Saladas e petiscos: salgadinhos, dadinho de tapioca, frango frito, costelinha e mais</span><em>à vontade</em></li>
+          <li><span>3 sobremesas especiais do dia</span><em>todo dia</em></li>
         </ul>
+      </div>
+      <a class="ver-arte ver-arte--centro" href="/assets/catalogo/cardapio-rodizios-2026-12.webp" target="_blank" rel="noopener" data-arte="/assets/catalogo/cardapio-rodizios-2026-12.webp" data-alt="Cardápio oficial dos dois rodízios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Ver o cardápio completo dos dois rodízios</a>
+
+      <!-- Arte "Sorvete ou Açaí" que a dona mandou em 31/12/2026: vendidos à parte -->
+      <div class="menu-bebidas menu-bebidas--mini rv" id="sobremesa">
+        <div class="menu-bebidas__head">
+          <div>
+            <p class="menu-bebidas__selo">Santo Strike &middot; À parte</p>
+            <h3 class="grad">Sorvete ou açaí</h3>
+          </div>
+          <p class="menu-bebidas__nota"><b>Não entram no rodízio.</b> Escolha sorvete ou açaí, no tamanho que quiser.</p>
+        </div>
+        <ul class="bebidas">
+          <li><span>Pequeno</span><i aria-hidden="true"></i><b>R$&nbsp;15,00</b></li>
+          <li><span>Grande</span><i aria-hidden="true"></i><b>R$&nbsp;25,00</b></li>
+        </ul>
+        <a class="ver-arte" href="/assets/catalogo/sorvete-acai-2026-12.webp" target="_blank" rel="noopener" data-arte="/assets/catalogo/sorvete-acai-2026-12.webp" data-alt="Sorvete e açaí do Santo Strike, tamanhos pequeno e grande"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Ver a foto</a>
       </div>
 
       <!-- Itens e preços da arte "Menu bebidas" que a dona mandou em 26/10/2026,
@@ -1627,6 +1664,7 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:61;
           </ul>
         </div>
         <div class="ctas rv"><a class="btn btn--gold" href="/reserva/?onde=boliche">Reservar pista</a></div>
+        <a class="ver-arte" href="/assets/catalogo/boliche-2026-12.webp" target="_blank" rel="noopener" data-arte="/assets/catalogo/boliche-2026-12.webp" data-alt="Arte da promoção das 18h no boliche do Santo Strike"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Ver a arte da promoção</a>
       </div>
       <figure class="split__viz rv foto-real foto-real--retrato">
         <img src="assets/fotos/boliche-jogando.webp"
@@ -2978,5 +3016,26 @@ function agoraBrasilia(){
 })();
 </script>
 <script src="/assets/teste.js" defer></script>
+<!-- janela das artes oficiais (botões .ver-arte); sem JavaScript o link abre a imagem -->
+<dialog class="arte" id="arte" aria-label="Arte oficial do Santo Strike">
+  <button type="button" class="arte__fechar" aria-label="Fechar">&times;</button>
+  <img alt="" decoding="async">
+</dialog>
+<script>
+(function(){
+  var d = document.getElementById('arte');
+  if (!d || typeof d.showModal !== 'function') return;
+  var img = d.querySelector('img');
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-arte]');
+    if (!b) return;
+    e.preventDefault();
+    img.src = b.getAttribute('data-arte'); img.alt = b.getAttribute('data-alt') || '';
+    d.showModal();
+  });
+  d.addEventListener('click', function(e){ if (e.target === d || e.target.closest('.arte__fechar')) d.close(); });
+  d.addEventListener('close', function(){ if (!d.open) img.removeAttribute('src'); });
+})();
+</script>
 </body>
 </html>

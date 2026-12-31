@@ -8,13 +8,14 @@
 'use strict';
 
 var TABELA = {
-  1: { terQui: { pix: 54.99, maquina: 59.99, promo: 49.99 },
-       sexDom: { pix: 59.99, maquina: 64.99 },
-       sabado: { pix: 64.99, maquina: 69.99 },
-       crianca: { c35: 19.99, c68: 34.99 } },
-  2: { terQui: { pix: 69.99, maquina: 74.99 },
-       sexDom: { pix: 79.99, maquina: 84.99 },
-       crianca: { c35: 24.99, c68: 34.99 } }
+  /* artes de 31/12/2026: Pix sem desconto (pix = maquina); dinheiro só no caixa */
+  1: { terQui: { pix: 59.99, maquina: 59.99, dinheiro: 54.99, promo: 49.99 },
+       sexDom: { pix: 64.99, maquina: 64.99, dinheiro: 59.99 },
+       sabado: { pix: 69.99, maquina: 69.99, dinheiro: 64.99 },
+       crianca: { c35: 29.99, c68: 39.99 } },
+  2: { terQui: { pix: 74.99, maquina: 74.99, dinheiro: 69.99 },
+       sexDom: { pix: 84.99, maquina: 84.99, dinheiro: 79.99 },
+       crianca: { c35: 29.99, c68: 39.99 } }
 };
 var PISTA = { rodizio: { util: 80, fim: 120 }, avulso: { util: 200, fim: 300 }, promo18: 40, maxPistas: 4 };
 var FERIADOS = ['01-01', '04-21', '04-23', '05-01', '06-13', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
@@ -221,7 +222,7 @@ function conta(pedido, hojeSP) {
   return { linhas: out, total: total, descricao: descricao, pagaResto: pagaResto, caixa: comRodizio ? caixa() : null, tudo: pagaTudo(), sinal: comRodizio ? rodiziosDoSinal() : 0,
            antecipaveis: comRodizio ? qtdAntecipaveis() : 0, desconto: anivComDesconto(), quem: st.aniv.on ? quemAniv() : '', inteira: comRodizio ? textoAdulto() : '' };
 
-  function textoAdulto() { return moeda(valorDia()) + ' em dinheiro ou ' + moeda(valorDia('maquina')) + ' na maquininha'; }
+  function textoAdulto() { return moeda(valorDia('dinheiro')) + ' em dinheiro ou ' + moeda(valorDia()) + ' no Pix, débito ou crédito'; }
   /* o que fica para o caixa, por tipo de pessoa: os mesmos textos de restanteNoCaixa() da página.
      restante = parte dos rodízios já foi paga no Pix, e os valores são de quem ainda não pagou */
   function caixa() {

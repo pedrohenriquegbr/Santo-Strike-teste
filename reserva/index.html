@@ -10,7 +10,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Santo Strike">
 <meta property="og:title" content="Reservar rodízio ou boliche | Santo Strike">
-<meta property="og:description" content="Escolha o rodízio, o dia e quantas pessoas vão. Rodízio a partir de R$ 54,99 no Pix da reserva, com horário único às 18h30.">
+<meta property="og:description" content="Escolha o rodízio, o dia e quantas pessoas vão. Rodízio a partir de R$ 59,99 no Pix da reserva, com horário único às 18h30.">
 <meta property="og:url" content="https://santostrike.com.br/reserva/">
 <meta property="og:image" content="https://santostrike.com.br/assets/og-logo.jpg">
 <meta property="og:image:width" content="1200">
@@ -436,9 +436,9 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
     <!-- data-piso é só o número interno do rodízio (1 = Tradicional, 2 = Fusion); o site não cita localização -->
     <div class="ops" id="onde">
       <label class="op"><input type="radio" name="onde" value="Rodízio Tradicional" data-tipo="mesa" data-piso="1" checked>
-        <b>Rodízio Tradicional</b><em>Pizza e bufê à vontade</em><span class="val">a partir de<br>R$ 54,99</span></label>
+        <b>Rodízio Tradicional</b><em>Pizza e bufê à vontade</em><span class="val">a partir de<br>R$ 59,99</span></label>
       <label class="op"><input type="radio" name="onde" value="Rodízio Fusion" data-tipo="mesa" data-piso="2">
-        <b>Rodízio Fusion</b><em>Churrasco, comida oriental e massas</em><span class="val">a partir de<br>R$ 69,99</span></label>
+        <b>Rodízio Fusion</b><em>Churrasco, comida oriental e massas</em><span class="val">a partir de<br>R$ 74,99</span></label>
       <label class="op"><input type="radio" name="onde" value="Boliche" data-tipo="pista">
         <b>Boliche</b><em>Pista por hora, até 6 pessoas</em><span class="val">de R$ 40<br>a R$ 300</span></label>
       <label class="op"><input type="radio" name="onde" value="Festa" data-tipo="festa">
@@ -483,7 +483,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       <p>Após a tolerância, a reserva perde a garantia e o grupo fica sujeito à disponibilidade.</p>
       <p id="dicaExclusiva">Prefere chegar sem horário máximo? No próximo passo, escolha o <b>pagamento integral antecipado</b>, que garante uma mesa exclusiva para o grupo.</p>
     </div>
-    <div class="aviso" id="avisoDia">No Pix da reserva ou em dinheiro, o Rodízio Tradicional sai por <b>R$ 54,99</b> por adulto de terça a quinta.</div>
+    <div class="aviso" id="avisoDia">No Pix da reserva, o Rodízio Tradicional sai por <b>R$ 59,99</b> por adulto de segunda a quinta.</div>
   </section>
 
   <!-- 3. QUEM VAI -->
@@ -494,7 +494,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       quantidade total de pessoas que irão comparecer. Os lugares são garantidos somente para
       o número reservado; pessoas além dessa quantidade seguem a fila de espera e as regras de tolerância, sem prioridade.</div>
     <div class="conta">
-      <div><b id="rotAdultos">Adultos</b><span id="vAdulto">R$ 54,99 cada</span></div>
+      <div><b id="rotAdultos">Adultos</b><span id="vAdulto">R$ 59,99 cada</span></div>
       <div class="pm"><button type="button" data-qtd="adultos" data-d="-1" aria-label="Menos um adulto">&minus;</button>
         <output id="qAdultos">2</output>
         <button type="button" data-qtd="adultos" data-d="1" aria-label="Mais um adulto">+</button></div>
@@ -506,13 +506,13 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
         <button type="button" data-qtd="bari" data-d="1" aria-label="Mais um bariátrico">+</button></div>
     </div>
     <div class="conta caixa-rodizio">
-      <div><b>Crianças de 3 a 5 anos</b><span id="vCrianca35">R$ 19,99 cada</span></div>
+      <div><b>Crianças de 3 a 5 anos</b><span id="vCrianca35">R$ 29,99 cada</span></div>
       <div class="pm"><button type="button" data-qtd="c35" data-d="-1" aria-label="Menos uma criança de 3 a 5">&minus;</button>
         <output id="qC35">0</output>
         <button type="button" data-qtd="c35" data-d="1" aria-label="Mais uma criança de 3 a 5">+</button></div>
     </div>
     <div class="conta caixa-rodizio">
-      <div><b>Crianças de 6 a 8 anos</b><span id="vCrianca68">R$ 34,99 cada</span></div>
+      <div><b>Crianças de 6 a 8 anos</b><span id="vCrianca68">R$ 39,99 cada</span></div>
       <div class="pm"><button type="button" data-qtd="c68" data-d="-1" aria-label="Menos uma criança de 6 a 8">&minus;</button>
         <output id="qC68">0</output>
         <button type="button" data-qtd="c68" data-d="1" aria-label="Mais uma criança de 6 a 8">+</button></div>
@@ -717,7 +717,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
   <p class="erro" id="erroGeral" role="alert" style="max-width:30rem;margin:0 auto .4rem"></p>
   <div class="rodape__in">
     <button type="button" class="btn btn--fantasma" id="voltar" hidden aria-label="Voltar">&#8592;</button>
-    <div class="total"><span id="totalRot">Por pessoa</span><b id="total">R$ 54,99</b></div>
+    <div class="total"><span id="totalRot">Por pessoa</span><b id="total">R$ 59,99</b></div>
     <button type="button" class="btn" id="avancar">Continuar</button>
   </div>
 </div>
@@ -728,20 +728,21 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
 <script src="/assets/vagas.js"></script>
 <script>
 (function(){
-  /* Folder oficial dos rodízios (conferido em 26/09/2026). O Pix pago no ato
-     da reserva vale o mesmo que o dinheiro físico (pix); na maquininha, com
-     Pix, débito ou crédito no caixa, vale o outro (maquina). A promoção de
+  /* Artes oficiais dos rodízios (mandadas pela casa em 31/12/2026): dinheiro
+     físico tem desconto (dinheiro); Pix, débito e crédito ficam sem desconto,
+     inclusive o Pix da reserva (pix = maquina). Antes, o Pix da reserva valia
+     o preço do dinheiro: confirmar com a casa. A promoção de
      R$ 49,99 é para quem paga todos os rodízios no ato, com 7 dias de
      antecedência. "Terça a quinta" é sempre "exceto feriado e véspera de
      feriado": nesses dias vale o preço de sexta e domingo. */
   var TABELA = {
-    1: { terQui:{ pix:54.99, maquina:59.99, promo:49.99 },
-         sexDom:{ pix:59.99, maquina:64.99 },
-         sabado:{ pix:64.99, maquina:69.99 },
-         crianca:{ c35:19.99, c68:34.99 } },
-    2: { terQui:{ pix:69.99, maquina:74.99 },
-         sexDom:{ pix:79.99, maquina:84.99 },
-         crianca:{ c35:24.99, c68:34.99 } }
+    1: { terQui:{ pix:59.99, maquina:59.99, dinheiro:54.99, promo:49.99 },
+         sexDom:{ pix:64.99, maquina:64.99, dinheiro:59.99 },
+         sabado:{ pix:69.99, maquina:69.99, dinheiro:64.99 },
+         crianca:{ c35:29.99, c68:39.99 } },
+    2: { terQui:{ pix:74.99, maquina:74.99, dinheiro:69.99 },
+         sexDom:{ pix:84.99, maquina:84.99, dinheiro:79.99 },
+         crianca:{ c35:29.99, c68:39.99 } }
   };
   /* Sinal da reserva (regra enviada pela equipe da casa em 07/10/2026):
      antecipação de 1 rodízio a cada grupo de 10 pessoas. De 1 a 19 pessoas,
@@ -1033,7 +1034,7 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
      A tela junta numa frase e o WhatsApp põe um por linha. */
   function restantePorPessoa(){
     var d = st.data, cr = TABELA[st.piso].crianca;
-    var l = [{ quem:'Adulto', valor:moeda(valorDia(d)) + ' em dinheiro ou ' + moeda(valorDia(d, 'maquina')) + ' na maquininha' }];
+    var l = [{ quem:'Adulto', valor:moeda(valorDia(d, 'dinheiro')) + ' em dinheiro ou ' + moeda(valorDia(d)) + ' no Pix, débito ou crédito' }];
     if (st.c35) l.push({ quem:'Criança de 3 a 5 anos', valor:moeda(cr.c35) });
     if (st.c68) l.push({ quem:'Criança de 6 a 8 anos', valor:moeda(cr.c68) });
     if (st.bari) l.push({ quem:'Bariátrico', valor:'com 30% de desconto' });
@@ -1476,11 +1477,11 @@ details.artes summary{display:flex;align-items:center;min-height:44px}
       var txt;
       if (d){
         var f = TABELA[st.piso][faixa(d, st.piso)];
-        txt = nota + 'Neste dia, o rodízio sai por <b>' + moeda(f.pix) + '</b> por adulto no Pix da reserva ou em dinheiro no caixa, e ' +
-          moeda(f.maquina) + ' na maquininha (Pix, débito ou crédito). Não aceitamos VR.';
+        txt = nota + 'Neste dia, o rodízio sai por <b>' + moeda(f.pix) + '</b> por adulto no Pix da reserva, no débito ou no crédito, e ' +
+          moeda(f.dinheiro) + ' em dinheiro físico no caixa. Não aceitamos VR.';
       } else {
-        txt = 'No Pix da reserva ou em dinheiro, o ' + RODIZIO[st.piso] + ' sai por <b>' + moeda(TABELA[st.piso].terQui.pix) +
-          '</b> por adulto de terça a quinta, fora feriados e vésperas.';
+        txt = 'No Pix da reserva, o ' + RODIZIO[st.piso] + ' sai por <b>' + moeda(TABELA[st.piso].terQui.pix) +
+          '</b> por adulto de segunda a quinta, fora feriados e vésperas (em dinheiro no caixa, ' + moeda(TABELA[st.piso].terQui.dinheiro) + ').';
       }
       av.innerHTML = txt;
     }
